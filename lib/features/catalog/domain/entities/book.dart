@@ -17,11 +17,7 @@ class Book {
   final String date;
   final String author;
   final String title;
-
-  /// Relative to the remote base URL.
   final String coverPath;
-
-  /// Relative to the remote base URL.
   final String filePath;
 
   @override
@@ -36,5 +32,6 @@ class Book {
       other.filePath == filePath;
 
   @override
-  int get hashCode => Object.hash(id, version, date, author, title, coverPath, filePath);
+  int get hashCode =>
+      Object.hash(id, version, date, author, title, coverPath, filePath);
 }

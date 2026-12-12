@@ -11,22 +11,34 @@ import '../providers/download_controller.dart';
 import 'status_badge.dart';
 
 class BookCard extends ConsumerWidget {
-  const BookCard({super.key, required this.item, required this.onTap, required this.onLongPress});
+  const BookCard({
+    super.key,
+    required this.item,
+    required this.onTap,
+    required this.onLongPress,
+  });
 
   final LibraryBook item;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
-  static const double _radius = 18;
+  static const double _radius = 4;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final book = item.book;
-    final isDownloading =
-        ref.watch(downloadControllerProvider.select((map) => map.containsKey(book.id)));
-    final fraction = ref.watch(downloadControllerProvider.select((map) => map[book.id]));
+    final isDownloading = ref.watch(
+      downloadControllerProvider.select((map) => map.containsKey(book.id)),
+    );
+    final fraction = ref.watch(
+      downloadControllerProvider.select((map) => map[book.id]),
+    );
     final text = Theme.of(context).textTheme;
-    final badge = StatusBadge(status: item.status, isDownloading: isDownloading, fraction: fraction);
+    final badge = StatusBadge(
+      status: item.status,
+      isDownloading: isDownloading,
+      fraction: fraction,
+    );
 
     return Semantics(
       button: true,
@@ -74,10 +86,13 @@ class BookCard extends ConsumerWidget {
                       style: text.bodySmall?.copyWith(color: AppTheme.onScrim),
                     ),
                     Text(
-                      book.date,
-                      style: text.labelSmall?.copyWith(color: AppTheme.onScrim.withValues(alpha: 0.7)),
+                      _formatBookDate(book.date),
+                      style: text.labelSmall?.copyWith(
+                        color: AppTheme.onScrim.withValues(alpha: 0.7),
+                      ),
                     ),
-                    if (item.progress case final progress? when progress > 0) ...[
+                    if (item.progress case final progress?
+                        when progress > 0) ...[
                       const SizedBox(height: 8),
                       LinearProgressIndicator(
                         value: progress,
@@ -96,13 +111,35 @@ class BookCard extends ConsumerWidget {
   }
 }
 
+String _formatBookDate(String date) {
+  final parsed = DateTime.tryParse(date);
+  if (parsed == null) return date;
+  const months = [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return '${months[parsed.month - 1]} ${parsed.day}, ${parsed.year}';
+}
+
 class _Cover extends ConsumerWidget {
   const _Cover({required this.item});
 
   final LibraryBook item;
 
   static const int _decodeWidth = 600;
-  static const Widget _placeholder = Center(child: Icon(Icons.menu_book_outlined, size: 40));
+  static const Widget _placeholder = Center(
+    child: Icon(Icons.menu_book_outlined, size: 40),
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {

@@ -1,4 +1,3 @@
-/// Table and column names plus DDL.
 abstract final class DbSchema {
   static const String fileName = 'pdfly.db';
   static const int version = 1;

@@ -1,4 +1,3 @@
-/// Composition root: the only place where interfaces meet implementations.
 library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,9 +17,9 @@ import '../../features/reader/domain/repositories/reader_repositories.dart';
 import '../network/http_downloader.dart';
 import '../storage/file_store.dart';
 
-/// Overridden in `main` once the async resources exist.
-final databaseProvider = Provider<Database>((ref) => throw UnimplementedError());
-final fileStoreProvider = Provider<FileStore>((ref) => throw UnimplementedError());
+final databaseProvider = Provider<Database>(
+  (ref) => throw UnimplementedError(),
+);
 
 final httpClientProvider = Provider<http.Client>((ref) {
   final client = http.Client();
@@ -28,8 +27,9 @@ final httpClientProvider = Provider<http.Client>((ref) {
   return client;
 });
 
-final httpDownloaderProvider =
-    Provider<HttpDownloader>((ref) => HttpDownloader(ref.watch(httpClientProvider)));
+final httpDownloaderProvider = Provider<HttpDownloader>(
+  (ref) => HttpDownloader(ref.watch(httpClientProvider)),
+);
 
 final catalogLocalDataSourceProvider = Provider<CatalogLocalDataSource>(
   (ref) => CatalogLocalDataSource(ref.watch(databaseProvider)),
@@ -50,14 +50,25 @@ final bookFileRepositoryProvider = Provider<BookFileRepository>(
   ),
 );
 
-final coverRepositoryProvider = Provider<CoverRepository>(
-  (ref) => CoverRepositoryImpl(ref.watch(httpDownloaderProvider), ref.watch(fileStoreProvider)),
-);
-
 final readingStateRepositoryProvider = Provider<ReadingStateRepository>(
   (ref) => SqliteReadingStateRepository(ref.watch(databaseProvider)),
 );
 
 final preferencesRepositoryProvider = Provider<PreferencesRepository>(
   (ref) => SqlitePreferencesRepository(ref.watch(databaseProvider)),
+);
+
+final fileStoreProvider = Provider<FileStore>(
+  (ref) => throw UnimplementedError(),
+);
+
+final coverStoreProvider = Provider<FileStore>(
+  (ref) => throw UnimplementedError(),
+);
+
+final coverRepositoryProvider = Provider<CoverRepository>(
+  (ref) => CoverRepositoryImpl(
+    ref.watch(httpDownloaderProvider),
+    ref.watch(coverStoreProvider),
+  ),
 );

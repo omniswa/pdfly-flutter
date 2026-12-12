@@ -12,16 +12,21 @@ class DownloadRecord {
   final String relativePath;
 }
 
-/// A catalog book joined with what this device knows about it.
 @immutable
 class LibraryBook {
-  const LibraryBook({required this.book, this.download, this.progress});
+  const LibraryBook({
+    required this.book,
+    this.download,
+    this.progress,
+    this.lastReadAt,
+  });
 
   final Book book;
   final DownloadRecord? download;
 
-  /// Fraction read, 0..1, or null if never opened.
   final double? progress;
+
+  final DateTime? lastReadAt;
 
   DownloadStatus get status => switch (download) {
     null => DownloadStatus.notDownloaded,

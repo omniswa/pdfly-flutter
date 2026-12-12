@@ -12,13 +12,14 @@ class CatalogLocalDataSource {
 
   final Database _db;
 
-  /// Listed books, plus delisted ones that are still downloaded.
   Future<List<LibraryBook>> readAll() async {
-    const query = '''
+    const query =
+        '''
       SELECT b.*,
              d.${DbSchema.bookVersion} AS $_downloadVersion,
              d.${DbSchema.relativePath},
-             r.${DbSchema.progress}
+             r.${DbSchema.progress},
+             r.${DbSchema.lastReadAt}
       FROM ${DbSchema.books} b
       LEFT JOIN ${DbSchema.downloads} d ON d.${DbSchema.bookId} = b.${DbSchema.id}
       LEFT JOIN ${DbSchema.readingStates} r ON r.${DbSchema.bookId} = b.${DbSchema.id}
@@ -32,36 +33,41 @@ class CatalogLocalDataSource {
           book: BookModel.fromRow(row),
           download: switch (row[_downloadVersion]) {
             final int version => DownloadRecord(
-                version: version,
-                relativePath: row[DbSchema.relativePath]! as String,
-              ),
+              version: version,
+              relativePath: row[DbSchema.relativePath]! as String,
+            ),
             _ => null,
           },
           progress: (row[DbSchema.progress] as num?)?.toDouble(),
+          lastReadAt: switch (row[DbSchema.lastReadAt]) {
+            final int timestamp => DateTime.fromMillisecondsSinceEpoch(
+              timestamp,
+            ),
+            _ => null,
+          },
         ),
     ];
   }
 
-  /// Merges the remote list. Rows are updated in place: `INSERT OR REPLACE`
-  /// would delete the old row and cascade away downloads and reading progress.
   Future<void> replaceCatalog(List<Book> books) => _db.transaction((txn) async {
-        await txn.update(DbSchema.books, {DbSchema.isListed: 0});
-        for (final (index, book) in books.indexed) {
-          final row = BookModel.toRow(book, sortOrder: index);
-          final updated = await txn.update(
-            DbSchema.books,
-            row,
-            where: '${DbSchema.id} = ?',
-            whereArgs: [book.id],
-          );
-          if (updated == 0) await txn.insert(DbSchema.books, row);
-        }
-        await txn.delete(
-          DbSchema.books,
-          where: '${DbSchema.isListed} = 0 AND ${DbSchema.id} NOT IN '
-              '(SELECT ${DbSchema.bookId} FROM ${DbSchema.downloads})',
-        );
-      });
+    await txn.update(DbSchema.books, {DbSchema.isListed: 0});
+    for (final (index, book) in books.indexed) {
+      final row = BookModel.toRow(book, sortOrder: index);
+      final updated = await txn.update(
+        DbSchema.books,
+        row,
+        where: '${DbSchema.id} = ?',
+        whereArgs: [book.id],
+      );
+      if (updated == 0) await txn.insert(DbSchema.books, row);
+    }
+    await txn.delete(
+      DbSchema.books,
+      where:
+          '${DbSchema.isListed} = 0 AND ${DbSchema.id} NOT IN '
+          '(SELECT ${DbSchema.bookId} FROM ${DbSchema.downloads})',
+    );
+  });
 
   Future<DownloadRecord?> findDownload(int bookId) async {
     final rows = await _db.query(
@@ -76,20 +82,17 @@ class CatalogLocalDataSource {
     );
   }
 
-  Future<void> saveDownload(int bookId, DownloadRecord record) => _db.insert(
-        DbSchema.downloads,
-        {
-          DbSchema.bookId: bookId,
-          DbSchema.bookVersion: record.version,
-          DbSchema.relativePath: record.relativePath,
-          DbSchema.downloadedAt: DateTime.now().millisecondsSinceEpoch,
-        },
-        conflictAlgorithm: ConflictAlgorithm.replace,
-      );
+  Future<void> saveDownload(int bookId, DownloadRecord record) =>
+      _db.insert(DbSchema.downloads, {
+        DbSchema.bookId: bookId,
+        DbSchema.bookVersion: record.version,
+        DbSchema.relativePath: record.relativePath,
+        DbSchema.downloadedAt: DateTime.now().millisecondsSinceEpoch,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
 
   Future<void> deleteDownload(int bookId) => _db.delete(
-        DbSchema.downloads,
-        where: '${DbSchema.bookId} = ?',
-        whereArgs: [bookId],
-      );
+    DbSchema.downloads,
+    where: '${DbSchema.bookId} = ?',
+    whereArgs: [bookId],
+  );
 }

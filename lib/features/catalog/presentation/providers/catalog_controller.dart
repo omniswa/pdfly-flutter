@@ -12,15 +12,14 @@ class CatalogState {
 
   final List<LibraryBook> books;
 
-  /// Set when the last background check failed; cached books stay visible.
   final Object? refreshError;
 }
 
 final catalogControllerProvider =
-    AsyncNotifierProvider<CatalogController, CatalogState>(CatalogController.new);
+    AsyncNotifierProvider<CatalogController, CatalogState>(
+      CatalogController.new,
+    );
 
-/// Stale-while-revalidate: cached books render immediately, then the remote
-/// catalog is checked in the background.
 class CatalogController extends AsyncNotifier<CatalogState> {
   Future<void>? _refreshing;
 
@@ -29,7 +28,6 @@ class CatalogController extends AsyncNotifier<CatalogState> {
     final repository = ref.watch(catalogRepositoryProvider);
     final cached = await repository.readCached();
     if (cached.isNotEmpty) {
-      // Scheduled as a new event so it runs after this cached state is published.
       unawaited(Future(refresh));
       return CatalogState(cached);
     }
@@ -39,7 +37,8 @@ class CatalogController extends AsyncNotifier<CatalogState> {
     return CatalogState(fresh);
   }
 
-  Future<void> refresh() => _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
+  Future<void> refresh() =>
+      _refreshing ??= _refresh().whenComplete(() => _refreshing = null);
 
   Future<void> _refresh() async {
     if (!ref.mounted) return;
@@ -56,18 +55,25 @@ class CatalogController extends AsyncNotifier<CatalogState> {
       _prefetchCovers(books);
     } on Exception catch (error) {
       if (!ref.mounted) return;
-      state = AsyncData(CatalogState(state.value?.books ?? const [], refreshError: error));
+      state = AsyncData(
+        CatalogState(state.value?.books ?? const [], refreshError: error),
+      );
     }
   }
 
-  /// Re-reads local data after a download, removal or reading session.
   Future<void> reloadFromCache() async {
     final books = await ref.read(catalogRepositoryProvider).readCached();
     if (!ref.mounted) return;
-    state = AsyncData(CatalogState(books, refreshError: state.value?.refreshError));
+    state = AsyncData(
+      CatalogState(books, refreshError: state.value?.refreshError),
+    );
   }
 
   void _prefetchCovers(List<LibraryBook> books) {
-    unawaited(ref.read(coverRepositoryProvider).prefetch([for (final item in books) item.book]));
+    unawaited(
+      ref.read(coverRepositoryProvider).prefetch([
+        for (final item in books) item.book,
+      ]),
+    );
   }
 }

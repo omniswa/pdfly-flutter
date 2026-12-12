@@ -1,5 +1,3 @@
-/// Domain-level failures. Data sources translate platform errors into these so
-/// the UI never has to know about HTTP, SQLite or the file system.
 sealed class AppException implements Exception {
   const AppException([this.cause]);
 
@@ -27,4 +25,8 @@ final class StorageException extends AppException {
 
 final class InvalidDocumentException extends AppException {
   const InvalidDocumentException([super.cause]);
+}
+
+final class CancelledException extends AppException {
+  const CancelledException();
 }

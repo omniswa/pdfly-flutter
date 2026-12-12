@@ -1,4 +1,3 @@
-/// Static configuration: endpoints, timings and limits.
 abstract final class AppConfig {
   static final Uri baseUri = Uri.parse('https://omniswa.github.io/pdfly/');
   static const String catalogPath = 'books.json';
@@ -13,7 +12,6 @@ abstract final class AppConfig {
   static const String versionQueryKey = 'v';
 }
 
-/// Tunables for the reader screen.
 abstract final class ReaderConfig {
   static const double minPageSpacing = 0;
   static const double maxPageSpacing = 48;
@@ -22,6 +20,7 @@ abstract final class ReaderConfig {
   static const double pagedMargin = 8;
   static const double maxZoom = 8;
 
+  static const Duration saveMaxWait = Duration(seconds: 3);
   static const Duration saveDebounce = Duration(milliseconds: 600);
   static const Duration relayoutSettle = Duration(milliseconds: 80);
   static const Duration toolbarAnimation = Duration(milliseconds: 220);

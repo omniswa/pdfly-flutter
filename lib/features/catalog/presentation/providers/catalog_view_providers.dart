@@ -26,9 +26,11 @@ enum CatalogFilter {
 }
 
 enum CatalogSort {
-  catalog(AppStrings.sortCatalog),
+  newest(AppStrings.sortNewest),
+  oldest(AppStrings.sortOldest),
+  author(AppStrings.sortAuthor),
   title(AppStrings.sortTitle),
-  author(AppStrings.sortAuthor);
+  lastRead(AppStrings.sortLastRead);
 
   const CatalogSort(this.label);
 
@@ -40,7 +42,7 @@ class CatalogQuery {
   const CatalogQuery({
     this.text = '',
     this.filter = CatalogFilter.all,
-    this.sort = CatalogSort.catalog,
+    this.sort = CatalogSort.newest,
   });
 
   final String text;
@@ -80,8 +82,14 @@ final visibleBooksProvider = Provider<List<LibraryBook>>((ref) {
         item,
   ];
   switch (query.sort) {
-    case CatalogSort.catalog:
-      break;
+    case CatalogSort.newest:
+      visible.sort(
+        (a, b) => _compareBookDates(a.book.date, b.book.date, newestFirst: true),
+      );
+    case CatalogSort.oldest:
+      visible.sort(
+        (a, b) => _compareBookDates(a.book.date, b.book.date, newestFirst: false),
+      );
     case CatalogSort.title:
       visible.sort(
         (a, b) =>
@@ -92,9 +100,29 @@ final visibleBooksProvider = Provider<List<LibraryBook>>((ref) {
         (a, b) =>
             a.book.author.toLowerCase().compareTo(b.book.author.toLowerCase()),
       );
+    case CatalogSort.lastRead:
+      visible.sort((a, b) {
+        final aLastRead = a.lastReadAt;
+        final bLastRead = b.lastReadAt;
+        if (aLastRead == null) return bLastRead == null ? 0 : 1;
+        if (bLastRead == null) return -1;
+        return bLastRead.compareTo(aLastRead);
+      });
   }
   return visible;
 });
+
+int _compareBookDates(
+  String a,
+  String b, {
+  required bool newestFirst,
+}) {
+  final aDate = DateTime.tryParse(a);
+  final bDate = DateTime.tryParse(b);
+  if (aDate == null) return bDate == null ? 0 : 1;
+  if (bDate == null) return -1;
+  return newestFirst ? bDate.compareTo(aDate) : aDate.compareTo(bDate);
+}
 
 final coverPathProvider = FutureProvider.autoDispose.family<String, Book>(
   (ref, book) => ref.watch(coverRepositoryProvider).cover(book),

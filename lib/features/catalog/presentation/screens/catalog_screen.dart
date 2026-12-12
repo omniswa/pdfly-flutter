@@ -15,6 +15,9 @@ import '../widgets/book_card.dart';
 import '../widgets/catalog_header.dart';
 import '../widgets/drawer.dart';
 import '../widgets/message_view.dart';
+import '../../../../core/error/app_exception.dart';
+import '../../domain/entities/book.dart';
+import '../widgets/download_sheet.dart';
 
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
@@ -26,12 +29,12 @@ class CatalogScreen extends ConsumerStatefulWidget {
 enum _UpdateChoice { update, openCurrent }
 
 class _CatalogScreenState extends ConsumerState<CatalogScreen> {
-  /// Ignores repeated taps while a tap is still being resolved.
-  final Set<int> _busy = {};
+  bool _opening = false;
 
   Future<void> _open(LibraryBook item) async {
     final id = item.book.id;
-    if (ref.read(downloadControllerProvider).containsKey(id) || !_busy.add(id)) return;
+    if (_opening || ref.read(downloadControllerProvider).isNotEmpty) return;
+    _opening = true;
     try {
       var record = item.download;
       if (item.status == DownloadStatus.updateAvailable) {
@@ -41,51 +44,82 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       }
 
       final files = ref.read(bookFileRepositoryProvider);
-      var path = record == null ? null : await files.localPath(record);
+      final existing = record == null ? null : await files.localPath(record);
+      String? path = existing;
       if (path == null) {
         if (!mounted) return;
-        final fresh = await ref.read(downloadControllerProvider.notifier).download(item.book);
+        final fresh = await _download(item.book);
         path = await files.localPath(fresh);
       }
-      // Do not pull the user away if they moved on while the file downloaded.
-      if (path == null || !mounted || !(ModalRoute.of(context)?.isCurrent ?? false)) return;
+      if (path == null ||
+          !mounted ||
+          !(ModalRoute.of(context)?.isCurrent ?? false)) {
+        return;
+      }
+      final filePath = path;
       unawaited(
         Navigator.of(context).push(
           MaterialPageRoute<void>(
-            builder: (_) => ReaderScreen(bookId: id, title: item.book.title, filePath: path!),
+            builder: (_) => ReaderScreen(
+              bookId: id,
+              title: item.book.title,
+              filePath: filePath,
+            ),
           ),
         ),
       );
+    } on CancelledException {
+      // The user cancelled in the sheet. An old copy, if any, is untouched.
     } on Exception catch (error) {
       _showError(error);
     } finally {
-      _busy.remove(id);
+      _opening = false;
+    }
+  }
+
+  Future<DownloadRecord> _download(Book book) async {
+    final navigator = Navigator.of(context);
+    unawaited(
+      showModalBottomSheet<void>(
+        context: context,
+        isDismissible: false,
+        enableDrag: false,
+        builder: (_) => DownloadSheet(book: book),
+      ),
+    );
+    try {
+      return await ref.read(downloadControllerProvider.notifier).download(book);
+    } finally {
+      navigator.pop();
     }
   }
 
   Future<_UpdateChoice?> _askUpdate() => showModalBottomSheet<_UpdateChoice>(
-        context: context,
-        showDragHandle: true,
-        builder: (sheet) => SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(AppStrings.updateTitle, style: Theme.of(sheet).textTheme.titleMedium),
-              const SizedBox(height: 8),
-              ListTile(
-                leading: const Icon(Icons.download),
-                title: const Text(AppStrings.updateNow),
-                onTap: () => Navigator.pop(sheet, _UpdateChoice.update),
-              ),
-              ListTile(
-                leading: const Icon(Icons.menu_book_outlined),
-                title: const Text(AppStrings.openCurrent),
-                onTap: () => Navigator.pop(sheet, _UpdateChoice.openCurrent),
-              ),
-            ],
+    context: context,
+    showDragHandle: true,
+    builder: (sheet) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            AppStrings.updateTitle,
+            style: Theme.of(sheet).textTheme.titleMedium,
           ),
-        ),
-      );
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.download),
+            title: const Text(AppStrings.updateNow),
+            onTap: () => Navigator.pop(sheet, _UpdateChoice.update),
+          ),
+          ListTile(
+            leading: const Icon(Icons.menu_book_outlined),
+            title: const Text(AppStrings.openCurrent),
+            onTap: () => Navigator.pop(sheet, _UpdateChoice.openCurrent),
+          ),
+        ],
+      ),
+    ),
+  );
 
   Future<void> _manage(LibraryBook item) async {
     if (item.download == null) return;
@@ -143,7 +177,6 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     final books = ref.watch(visibleBooksProvider);
     return RefreshIndicator(
       onRefresh: () {
-        // Lets covers that failed while offline try again.
         ref.invalidate(coverPathProvider);
         return ref.read(catalogControllerProvider.notifier).refresh();
       },
@@ -151,18 +184,26 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
-          if (state.refreshError != null) const SliverToBoxAdapter(child: _OfflineBanner()),
+          if (state.refreshError != null)
+            const SliverToBoxAdapter(child: _OfflineBanner()),
           if (books.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
               child: MessageView(
                 icon: Icons.search_off,
-                message: state.books.isEmpty ? AppStrings.emptyCatalog : AppStrings.noMatches,
+                message: state.books.isEmpty
+                    ? AppStrings.emptyCatalog
+                    : AppStrings.noMatches,
               ),
             )
           else
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(context).bottom),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                20,
+                20,
+                24 + MediaQuery.paddingOf(context).bottom,
+              ),
               sliver: SliverGrid.builder(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                   maxCrossAxisExtent: 220,
@@ -195,11 +236,11 @@ class _OfflineBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      margin: const EdgeInsets.fromLTRB(20, 20, 20, 0),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(4),
       ),
       child: Row(
         children: [

@@ -7,7 +7,11 @@ import '../../domain/entities/reader_preferences.dart';
 
 @immutable
 class PageStatus {
-  const PageStatus({required this.page, required this.totalPages, required this.progress});
+  const PageStatus({
+    required this.page,
+    required this.totalPages,
+    required this.progress,
+  });
 
   final int page;
   final int totalPages;
@@ -24,7 +28,6 @@ class PageStatus {
   int get hashCode => Object.hash(page, totalPages, progress);
 }
 
-/// Slides a toolbar off screen and removes it from hit testing and semantics.
 class AutoHideBar extends StatelessWidget {
   const AutoHideBar({
     super.key,
@@ -39,20 +42,20 @@ class AutoHideBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Align(
-        alignment: alignment,
-        child: IgnorePointer(
-          ignoring: !visible,
-          child: ExcludeSemantics(
-            excluding: !visible,
-            child: AnimatedSlide(
-              offset: visible ? Offset.zero : Offset(0, alignment.y),
-              duration: ReaderConfig.toolbarAnimation,
-              curve: Curves.easeOutCubic,
-              child: Material(elevation: 2, child: child),
-            ),
-          ),
+    alignment: alignment,
+    child: IgnorePointer(
+      ignoring: !visible,
+      child: ExcludeSemantics(
+        excluding: !visible,
+        child: AnimatedSlide(
+          offset: visible ? Offset.zero : Offset(0, alignment.y),
+          duration: ReaderConfig.toolbarAnimation,
+          curve: Curves.easeOutCubic,
+          child: Material(elevation: 2, child: child),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 class ReaderTopBar extends StatelessWidget {
@@ -60,39 +63,38 @@ class ReaderTopBar extends StatelessWidget {
 
   final String title;
 
-  /// Null hides the button, e.g. when the PDF has no outline.
   final VoidCallback? onContents;
 
   @override
   Widget build(BuildContext context) => SafeArea(
-        bottom: false,
-        child: SizedBox(
-          height: kToolbarHeight,
-          child: Row(
-            children: [
-              IconButton(
-                tooltip: AppStrings.back,
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => Navigator.maybePop(context),
-              ),
-              Expanded(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              if (onContents != null)
-                IconButton(
-                  tooltip: AppStrings.contents,
-                  icon: const Icon(Icons.toc),
-                  onPressed: onContents,
-                ),
-            ],
+    bottom: false,
+    child: SizedBox(
+      height: kToolbarHeight,
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: AppStrings.back,
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => Navigator.maybePop(context),
           ),
-        ),
-      );
+          Expanded(
+            child: Text(
+              title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          ),
+          if (onContents != null)
+            IconButton(
+              tooltip: AppStrings.contents,
+              icon: const Icon(Icons.toc),
+              onPressed: onContents,
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 class ReaderBottomBar extends StatefulWidget {
@@ -120,7 +122,6 @@ class ReaderBottomBar extends StatefulWidget {
 }
 
 class _ReaderBottomBarState extends State<ReaderBottomBar> {
-  /// Page under the thumb while scrubbing.
   double? _scrub;
 
   @override
@@ -145,7 +146,9 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
                     Expanded(
                       child: Slider(
                         min: 1,
-                        max: status.totalPages > 1 ? status.totalPages.toDouble() : 2,
+                        max: status.totalPages > 1
+                            ? status.totalPages.toDouble()
+                            : 2,
                         value: page.clamp(1, status.totalPages).toDouble(),
                         onChanged: status.totalPages > 1
                             ? (value) => setState(() => _scrub = value)
@@ -164,20 +167,35 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
             Row(
               children: [
                 IconButton(
-                  tooltip: night ? AppStrings.originalMode : AppStrings.nightMode,
-                  icon: Icon(night ? Icons.light_mode_outlined : Icons.dark_mode_outlined),
+                  tooltip: night
+                      ? AppStrings.originalMode
+                      : AppStrings.nightMode,
+                  icon: Icon(
+                    night
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                  ),
                   onPressed: widget.onToggleTheme,
                 ),
                 IconButton(
-                  tooltip: continuous ? AppStrings.pagedMode : AppStrings.continuousMode,
-                  icon: Icon(continuous ? Icons.swipe : Icons.swap_vert),
+                  tooltip: continuous
+                      ? AppStrings.pagedMode
+                      : AppStrings.continuousMode,
+                  icon: Icon(
+                    continuous
+                        ? Icons.swipe_outlined
+                        : Icons.swipe_vertical_outlined,
+                  ),
                   onPressed: widget.onToggleScrollMode,
                 ),
                 if (continuous) ...[
                   const SizedBox(width: 8),
-                  const Tooltip(
+                  Tooltip(
                     message: AppStrings.pageSpacing,
-                    child: Icon(Icons.format_line_spacing),
+                    child: Icon(
+                      Icons.format_line_spacing_outlined,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   Expanded(
                     child: Slider(

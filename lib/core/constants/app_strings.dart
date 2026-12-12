@@ -1,33 +1,31 @@
-/// Every user-facing string, kept in one place so it can be localised later.
 abstract final class AppStrings {
   static const String appTitle = 'PDFly';
   static const String searchHint = 'Search title or author';
   static const String openSearch = 'Open search';
   static const String closeSearch = 'Close search';
-  static const String filterSort = 'Filter and sort';
-  static const String filterBy = 'FILTER BY';
   static const String sortBy = 'SORT BY';
   static const String filterAll = 'All';
   static const String filterDownloaded = 'Downloaded';
   static const String filterReading = 'Reading';
   static const String filterUpdates = 'Updates';
-  static const String sortCatalog = 'Catalog order';
+  static const String sortNewest = 'Newest';
+  static const String sortOldest = 'Oldest';
   static const String sortTitle = 'Title';
   static const String sortAuthor = 'Author';
+  static const String sortLastRead = 'Last read';
 
   static const String badgeNotDownloaded = 'Not downloaded';
   static const String badgeDownloading = 'Downloading';
   static const String badgeDownloaded = 'Downloaded';
   static const String badgeUpdate = 'Update';
 
-  static const String offlineBanner =
-      'Showing your saved library. Could not check for updates.';
+  static const String offlineBanner = 'Offline, showing your saved library.';
   static const String emptyCatalog = 'The library is empty.';
   static const String noMatches = 'No books match your search.';
   static const String retry = 'Retry';
 
   static const String errorNetwork =
-      'No connection. Check your internet and try again.';
+      'Offline, check your internet and try again.';
   static const String errorServer =
       'The server could not deliver this request.';
   static const String errorFormat = 'The library data could not be read.';
@@ -35,8 +33,7 @@ abstract final class AppStrings {
   static const String errorInvalidDocument =
       'The downloaded file is not a valid PDF.';
   static const String errorUnknown = 'Something went wrong.';
-  static const String errorStartup =
-      'The app could not start. Please restart it.';
+  static const String errorStartup = 'The app could not start. Please restart.';
 
   static const String updateTitle = 'New version available';
   static const String updateNow = 'Download update';
@@ -52,6 +49,23 @@ abstract final class AppStrings {
   static const String pageSpacing = 'Page spacing';
   static const String openFailed = 'This PDF could not be opened.';
   static const String redownload = 'Delete and go back';
+
+  static const String cancel = 'Cancel';
+  static const String cancelling = 'Cancelling…';
+  static const String remove = 'Remove';
+  static const String preparingDownload = 'Please wait…';
+
+  static const String checkForUpdates = 'Check for updates';
+  static const String storageTitle = 'Storage';
+  static const String removeAllDownloads = 'Remove downloads';
+  static const String removeAllTitle = 'Remove downloads?';
+  static const String removeAllBody =
+      'Downloaded books are deleted. Your reading progress is kept.';
+  static const String about = 'About';
+
+  static String storageSummary(int count, String size) => count == 0
+      ? 'No downloaded books'
+      : '$count ${count == 1 ? 'book' : 'books'} · $size';
 
   static String pageOf(int page, int total) => '$page / $total';
   static String percent(double fraction) => '${(fraction * 100).floor()}%';

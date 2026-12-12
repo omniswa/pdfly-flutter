@@ -11,16 +11,18 @@ class CatalogRemoteDataSource {
 
   final HttpDownloader _http;
 
-  /// Malformed entries are skipped so one bad record cannot hide the library.
   Future<List<Book>> fetch() async {
-    final bytes = await _http.getBytes(AppConfig.baseUri.resolve(AppConfig.catalogPath));
+    final bytes = await _http.getBytes(
+      AppConfig.baseUri.resolve(AppConfig.catalogPath),
+    );
     final Object? decoded;
     try {
       decoded = jsonDecode(utf8.decode(bytes));
     } on FormatException catch (e) {
       throw DataFormatException(e);
     }
-    if (decoded is! List) throw const DataFormatException('catalog is not an array');
+    if (decoded is! List)
+      throw const DataFormatException('catalog is not an array');
 
     final byId = <int, Book>{};
     for (final entry in decoded) {

@@ -15,7 +15,6 @@ class CoverRepositoryImpl implements CoverRepository {
   final HttpDownloader _http;
   final FileStore _files;
 
-  /// Prevents the prefetcher and a card from writing the same file at once.
   final Map<String, Future<String>> _inFlight = {};
 
   @override
@@ -27,9 +26,14 @@ class CoverRepositoryImpl implements CoverRepository {
   }
 
   Future<String> _load(Book book, String name) async {
-    final file = _files.resolve(_files.relative(AppConfig.coversDirectory, name));
+    final file = _files.resolve(
+      _files.relative(AppConfig.coversDirectory, name),
+    );
     if (!await file.exists()) {
-      await _http.downloadToFile(AppConfig.baseUri.resolve(book.coverPath), file);
+      await _http.downloadToFile(
+        AppConfig.baseUri.resolve(book.coverPath),
+        file,
+      );
     }
     return file.path;
   }
@@ -47,6 +51,8 @@ class CoverRepositoryImpl implements CoverRepository {
       }
     }
 
-    await Future.wait(List.generate(AppConfig.coverPrefetchConcurrency, (_) => worker()));
+    await Future.wait(
+      List.generate(AppConfig.coverPrefetchConcurrency, (_) => worker()),
+    );
   }
 }

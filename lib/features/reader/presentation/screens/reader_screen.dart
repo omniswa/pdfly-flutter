@@ -39,16 +39,48 @@ class ReaderScreen extends ConsumerStatefulWidget {
 
 class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   static const ColorFilter _identity = ColorFilter.matrix(<double>[
-    1, 0, 0, 0, 0, //
-    0, 1, 0, 0, 0,
-    0, 0, 1, 0, 0,
-    0, 0, 0, 1, 0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
   ]);
   static const ColorFilter _invert = ColorFilter.matrix(<double>[
-    -1, 0, 0, 0, 255, //
-    0, -1, 0, 0, 255,
-    0, 0, -1, 0, 255,
-    0, 0, 0, 1, 0,
+    -1,
+    0,
+    0,
+    0,
+    255,
+    0,
+    -1,
+    0,
+    0,
+    255,
+    0,
+    0,
+    -1,
+    0,
+    255,
+    0,
+    0,
+    0,
+    1,
+    0,
   ]);
 
   final PdfViewerController _controller = PdfViewerController();
@@ -65,7 +97,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   bool _chromeVisible = true;
   bool _viewerReady = false;
 
-  /// True while the layout is changing; positions captured then are transient.
   bool _restoring = true;
   int _restoreGeneration = 0;
 
@@ -100,7 +131,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _initialPosition = state?.position;
       return state;
     } on Exception catch (error, stackTrace) {
-      // Losing the bookmark must not stop the book from opening.
       FlutterError.reportError(
         FlutterErrorDetails(exception: error, stack: stackTrace),
       );
@@ -131,7 +161,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     );
   }
 
-  /// The viewer can notify during layout, when listeners must not rebuild.
   void _publish(PageStatus status) {
     if (SchedulerBinding.instance.schedulerPhase ==
         SchedulerPhase.persistentCallbacks) {
@@ -143,7 +172,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
   }
 
-  /// Runs [apply] once the viewer has finished laying out, then resumes capture.
   Future<void> _afterLayout(Future<void> Function() apply) async {
     final generation = ++_restoreGeneration;
     _restoring = true;
@@ -173,7 +201,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       final outline = flattenOutline(await document.loadOutline());
       if (mounted) setState(() => _outline = outline);
     } on Exception catch (error, stackTrace) {
-      // A broken outline only disables the contents button.
       FlutterError.reportError(
         FlutterErrorDetails(exception: error, stack: stackTrace),
       );
@@ -192,8 +219,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _mode = after.scrollMode;
     if (!_viewerReady || (!modeChanged && !spacingChanged)) return;
 
-    // _position still describes the old layout because capture is suspended
-    // from here until the new layout has been restored.
     final position = _position;
     if (position == null) return;
     unawaited(
@@ -339,47 +364,54 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
         return Theme(
           data: night ? AppTheme.dark : AppTheme.light,
-          child: Scaffold(
-            body: Stack(
-              children: [
-                Positioned.fill(
-                  // Always present, so toggling never recreates the viewer.
-                  child: ColorFiltered(
-                    colorFilter: night ? _invert : _identity,
-                    child: PdfViewer.file(
-                      widget.filePath,
-                      controller: _controller,
-                      // Exact page sizes up front make position restore exact.
-                      useProgressiveLoading: false,
-                      initialPageNumber: saved.data?.position.page ?? 1,
-                      params: _params(preferences),
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: night
+                  ? Brightness.light
+                  : Brightness.dark,
+              statusBarBrightness: night ? Brightness.dark : Brightness.light,
+            ),
+            child: Scaffold(
+              body: Stack(
+                children: [
+                  Positioned.fill(
+                    child: ColorFiltered(
+                      colorFilter: night ? _invert : _identity,
+                      child: PdfViewer.file(
+                        widget.filePath,
+                        controller: _controller,
+                        useProgressiveLoading: false,
+                        initialPageNumber: saved.data?.position.page ?? 1,
+                        params: _params(preferences),
+                      ),
                     ),
                   ),
-                ),
-                AutoHideBar(
-                  visible: _chromeVisible,
-                  alignment: Alignment.topCenter,
-                  child: ReaderTopBar(
-                    title: widget.title,
-                    onContents: _outline.isEmpty ? null : _showContents,
+                  AutoHideBar(
+                    visible: _chromeVisible,
+                    alignment: Alignment.topCenter,
+                    child: ReaderTopBar(
+                      title: widget.title,
+                      onContents: _outline.isEmpty ? null : _showContents,
+                    ),
                   ),
-                ),
-                AutoHideBar(
-                  visible: _chromeVisible,
-                  alignment: Alignment.bottomCenter,
-                  child: ReaderBottomBar(
-                    status: _status,
-                    preferences: preferences,
-                    onJump: _jumpTo,
-                    onToggleTheme: controls.toggleTheme,
-                    onToggleScrollMode: controls.toggleScrollMode,
-                    onSpacingChanged: (value) =>
-                        controls.setSpacing(value, persist: false),
-                    onSpacingChangeEnd: (value) =>
-                        controls.setSpacing(value, persist: true),
+                  AutoHideBar(
+                    visible: _chromeVisible,
+                    alignment: Alignment.bottomCenter,
+                    child: ReaderBottomBar(
+                      status: _status,
+                      preferences: preferences,
+                      onJump: _jumpTo,
+                      onToggleTheme: controls.toggleTheme,
+                      onToggleScrollMode: controls.toggleScrollMode,
+                      onSpacingChanged: (value) =>
+                          controls.setSpacing(value, persist: false),
+                      onSpacingChangeEnd: (value) =>
+                          controls.setSpacing(value, persist: true),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
