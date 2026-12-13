@@ -21,7 +21,6 @@ abstract final class ReaderConfig {
   static const double defaultPageSpacing = 12;
   static const int spacingDivisions = 24;
   static const double pagedMargin = 8;
-  static const double maxZoom = 8;
 
   static const Duration saveMaxWait = Duration(seconds: 3);
   static const Duration saveDebounce = Duration(milliseconds: 600);

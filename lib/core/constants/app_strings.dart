@@ -49,7 +49,7 @@ abstract final class AppStrings {
   static const String pagedMode = 'Page-by-page';
   static const String pageSpacing = 'Page spacing';
   static const String openFailed = 'This PDF could not be opened.';
-  static const String redownload = 'Delete and go back';
+  static const String redownload = 'Delete and redownload';
 
   static const String cancel = 'Cancel';
   static const String cancelling = 'Cancelling…';
@@ -64,7 +64,6 @@ abstract final class AppStrings {
   static const String removeAllTitle = 'Remove downloads?';
   static const String removeAllBody =
       'Downloaded books are deleted. Your reading progress is kept.';
-  static const String about = 'About';
 
   static String storageSummary(int count, String size) => count == 0
       ? 'No downloaded books'
