@@ -27,12 +27,11 @@ class BookCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final book = item.book;
-    final isDownloading = ref.watch(
-      downloadControllerProvider.select((map) => map.containsKey(book.id)),
+    final active = ref.watch(
+      downloadControllerProvider.select((d) => d?.bookId == book.id ? d : null),
     );
-    final fraction = ref.watch(
-      downloadControllerProvider.select((map) => map[book.id]),
-    );
+    final isDownloading = active != null;
+    final fraction = active?.fraction;
     final text = Theme.of(context).textTheme;
     final badge = StatusBadge(
       status: item.status,

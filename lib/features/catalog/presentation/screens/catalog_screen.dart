@@ -33,7 +33,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 
   Future<void> _open(LibraryBook item) async {
     final id = item.book.id;
-    if (_opening || ref.read(downloadControllerProvider).isNotEmpty) return;
+    if (_opening || ref.read(downloadControllerProvider) != null) return;
     _opening = true;
     try {
       var record = item.download;

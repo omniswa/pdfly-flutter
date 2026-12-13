@@ -19,6 +19,13 @@ abstract final class AppDatabase {
         }
         await batch.commit(noResult: true);
       },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        for (var v = oldVersion + 1; v <= newVersion; v++) {
+          for (final statement in DbSchema.migrations[v] ?? const <String>[]) {
+            await db.execute(statement);
+          }
+        }
+      },
     );
   }
 }

@@ -15,8 +15,6 @@ class CatalogHeader extends ConsumerStatefulWidget
   ConsumerState<CatalogHeader> createState() => _CatalogHeaderState();
 }
 
-enum _CatalogMenuAction { newest, oldest, title, author, lastRead }
-
 class _CatalogHeaderState extends ConsumerState<CatalogHeader> {
   late final TextEditingController _search = TextEditingController(
     text: ref.read(catalogQueryProvider).text,
@@ -56,6 +54,7 @@ class _CatalogHeaderState extends ConsumerState<CatalogHeader> {
     final query = ref.watch(catalogQueryProvider);
     final theme = Theme.of(context);
     final controller = ref.read(catalogQueryProvider.notifier);
+
     return AppBar(
       elevation: 2,
       forceMaterialTransparency: false,
@@ -68,8 +67,10 @@ class _CatalogHeaderState extends ConsumerState<CatalogHeader> {
                 controller: _search,
                 focusNode: _searchFocus,
                 hintText: AppStrings.searchHint,
-                backgroundColor: WidgetStatePropertyAll(Colors.transparent),
-                constraints: BoxConstraints(maxHeight: kToolbarHeight),
+                backgroundColor: const WidgetStatePropertyAll(
+                  Colors.transparent,
+                ),
+                constraints: const BoxConstraints(maxHeight: kToolbarHeight),
                 elevation: const WidgetStatePropertyAll(0),
                 padding: const WidgetStatePropertyAll(
                   EdgeInsets.symmetric(horizontal: 0),
@@ -85,13 +86,9 @@ class _CatalogHeaderState extends ConsumerState<CatalogHeader> {
               ),
             )
           else ...[
-            Row(
-              children: [
-                Icon(Icons.local_library_outlined),
-                SizedBox(width: 8),
-                const Text("Library"),
-              ],
-            ),
+            const Icon(Icons.local_library_outlined),
+            const SizedBox(width: 8),
+            const Text(AppStrings.library),
             const Spacer(),
             IconButton(
               tooltip: AppStrings.openSearch,
@@ -99,76 +96,35 @@ class _CatalogHeaderState extends ConsumerState<CatalogHeader> {
               onPressed: _openSearch,
             ),
           ],
-          PopupMenuButton<_CatalogMenuAction>(
+          PopupMenuButton<CatalogSort>(
             menuPadding: EdgeInsets.zero,
+            elevation: 2,
             constraints: const BoxConstraints(minWidth: 160),
             tooltip: AppStrings.sortBy,
             icon: const Icon(Icons.sort),
-            onSelected: (action) {
-              switch (action) {
-                case _CatalogMenuAction.newest:
-                  controller.selectSort(CatalogSort.newest);
-                case _CatalogMenuAction.oldest:
-                  controller.selectSort(CatalogSort.oldest);
-                case _CatalogMenuAction.lastRead:
-                  controller.selectSort(CatalogSort.lastRead);
-                case _CatalogMenuAction.author:
-                  controller.selectSort(CatalogSort.author);
-                case _CatalogMenuAction.title:
-                  controller.selectSort(CatalogSort.title);
-              }
-            },
+            onSelected: controller.selectSort,
             itemBuilder: (context) => [
-              PopupMenuItem<_CatalogMenuAction>(
+              PopupMenuItem<CatalogSort>(
                 enabled: false,
                 child: Text(
                   AppStrings.sortBy,
                   style: theme.textTheme.labelSmall,
                 ),
               ),
-              _menuItem(
-                CatalogSort.newest.label,
-                _CatalogMenuAction.newest,
-                query.sort == CatalogSort.newest,
-              ),
-              _menuItem(
-                CatalogSort.oldest.label,
-                _CatalogMenuAction.oldest,
-                query.sort == CatalogSort.oldest,
-              ),
-              _menuItem(
-                CatalogSort.lastRead.label,
-                _CatalogMenuAction.lastRead,
-                query.sort == CatalogSort.lastRead,
-              ),
-              _menuItem(
-                CatalogSort.author.label,
-                _CatalogMenuAction.author,
-                query.sort == CatalogSort.author,
-              ),
-              _menuItem(
-                CatalogSort.title.label,
-                _CatalogMenuAction.title,
-                query.sort == CatalogSort.title,
-              ),
+              for (final sort in CatalogSort.values)
+                PopupMenuItem<CatalogSort>(
+                  value: sort,
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(sort.label)),
+                      if (query.sort == sort) const Icon(Icons.check, size: 18),
+                    ],
+                  ),
+                ),
             ],
           ),
         ],
       ),
     );
   }
-
-  PopupMenuItem<_CatalogMenuAction> _menuItem(
-    String label,
-    _CatalogMenuAction action,
-    bool selected,
-  ) => PopupMenuItem(
-    value: action,
-    child: Row(
-      children: [
-        Expanded(child: Text(label)),
-        if (selected) const Icon(Icons.check, size: 18),
-      ],
-    ),
-  );
 }

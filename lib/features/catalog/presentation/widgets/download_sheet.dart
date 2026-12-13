@@ -25,7 +25,9 @@ class _DownloadSheetState extends ConsumerState<DownloadSheet> {
   @override
   Widget build(BuildContext context) {
     final fraction = ref.watch(
-      downloadControllerProvider.select((map) => map[widget.book.id]),
+      downloadControllerProvider.select(
+        (active) => active?.bookId == widget.book.id ? active?.fraction : null,
+      ),
     );
     final text = Theme.of(context).textTheme;
 
@@ -56,7 +58,7 @@ class _DownloadSheetState extends ConsumerState<DownloadSheet> {
               Text(
                 fraction == null
                     ? AppStrings.preparingDownload
-                    : "Downloading... ${AppStrings.percent(fraction)}",
+                    : AppStrings.downloading(fraction),
                 style: text.labelMedium,
               ),
               const SizedBox(height: 8),

@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../../../../data/local/db_guard.dart';
 import '../../../../data/local/db_schema.dart';
 import '../../domain/entities/book.dart';
 import '../../domain/entities/library_book.dart';
@@ -12,7 +13,7 @@ class CatalogLocalDataSource {
 
   final Database _db;
 
-  Future<List<LibraryBook>> readAll() async {
+  Future<List<LibraryBook>> readAll() => guardDb(() async {
     const query =
         '''
       SELECT b.*,
@@ -47,29 +48,35 @@ class CatalogLocalDataSource {
           },
         ),
     ];
-  }
-
-  Future<void> replaceCatalog(List<Book> books) => _db.transaction((txn) async {
-    await txn.update(DbSchema.books, {DbSchema.isListed: 0});
-    for (final (index, book) in books.indexed) {
-      final row = BookModel.toRow(book, sortOrder: index);
-      final updated = await txn.update(
-        DbSchema.books,
-        row,
-        where: '${DbSchema.id} = ?',
-        whereArgs: [book.id],
-      );
-      if (updated == 0) await txn.insert(DbSchema.books, row);
-    }
-    await txn.delete(
-      DbSchema.books,
-      where:
-          '${DbSchema.isListed} = 0 AND ${DbSchema.id} NOT IN '
-          '(SELECT ${DbSchema.bookId} FROM ${DbSchema.downloads})',
-    );
   });
 
-  Future<DownloadRecord?> findDownload(int bookId) async {
+  Future<void> replaceCatalog(List<Book> books) => guardDb(
+    () => _db.transaction((txn) async {
+      await txn.update(DbSchema.books, {DbSchema.isListed: 0});
+      for (final (index, book) in books.indexed) {
+        final row = BookModel.toRow(book, sortOrder: index);
+        final updated = await txn.update(
+          DbSchema.books,
+          row,
+          where: '${DbSchema.id} = ?',
+          whereArgs: [book.id],
+        );
+        if (updated == 0) await txn.insert(DbSchema.books, row);
+      }
+
+      await txn.delete(
+        DbSchema.books,
+        where:
+            '${DbSchema.isListed} = 0 '
+            'AND ${DbSchema.id} NOT IN '
+            '(SELECT ${DbSchema.bookId} FROM ${DbSchema.downloads}) '
+            'AND ${DbSchema.id} NOT IN '
+            '(SELECT ${DbSchema.bookId} FROM ${DbSchema.readingStates})',
+      );
+    }),
+  );
+
+  Future<DownloadRecord?> findDownload(int bookId) => guardDb(() async {
     final rows = await _db.query(
       DbSchema.downloads,
       where: '${DbSchema.bookId} = ?',
@@ -80,19 +87,22 @@ class CatalogLocalDataSource {
       version: rows.first[DbSchema.bookVersion]! as int,
       relativePath: rows.first[DbSchema.relativePath]! as String,
     );
-  }
+  });
 
-  Future<void> saveDownload(int bookId, DownloadRecord record) =>
-      _db.insert(DbSchema.downloads, {
-        DbSchema.bookId: bookId,
-        DbSchema.bookVersion: record.version,
-        DbSchema.relativePath: record.relativePath,
-        DbSchema.downloadedAt: DateTime.now().millisecondsSinceEpoch,
-      }, conflictAlgorithm: ConflictAlgorithm.replace);
+  Future<void> saveDownload(int bookId, DownloadRecord record) => guardDb(
+    () => _db.insert(DbSchema.downloads, {
+      DbSchema.bookId: bookId,
+      DbSchema.bookVersion: record.version,
+      DbSchema.relativePath: record.relativePath,
+      DbSchema.downloadedAt: DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace),
+  );
 
-  Future<void> deleteDownload(int bookId) => _db.delete(
-    DbSchema.downloads,
-    where: '${DbSchema.bookId} = ?',
-    whereArgs: [bookId],
+  Future<void> deleteDownload(int bookId) => guardDb(
+    () => _db.delete(
+      DbSchema.downloads,
+      where: '${DbSchema.bookId} = ?',
+      whereArgs: [bookId],
+    ),
   );
 }

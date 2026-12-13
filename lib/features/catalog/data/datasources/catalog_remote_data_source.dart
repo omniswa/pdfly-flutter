@@ -21,8 +21,9 @@ class CatalogRemoteDataSource {
     } on FormatException catch (e) {
       throw DataFormatException(e);
     }
-    if (decoded is! List)
+    if (decoded is! List) {
       throw const DataFormatException('catalog is not an array');
+    }
 
     final byId = <int, Book>{};
     for (final entry in decoded) {

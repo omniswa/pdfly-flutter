@@ -10,6 +10,9 @@ abstract final class AppConfig {
   static const String coversDirectory = 'covers';
   static const String partialSuffix = '.part';
   static const String versionQueryKey = 'v';
+
+  static const String etagSuffix = '.etag';
+  static const Duration partialMaxAge = Duration(days: 7);
 }
 
 abstract final class ReaderConfig {

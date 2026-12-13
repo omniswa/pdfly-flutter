@@ -120,14 +120,13 @@ class CatalogDrawer extends ConsumerWidget {
 
     final messenger = ScaffoldMessenger.of(context);
     final controller = ref.read(downloadControllerProvider.notifier);
-    final active = ref.read(downloadControllerProvider).keys.toSet();
     final books = ref.read(catalogControllerProvider).value?.books ?? const [];
+    final ids = [
+      for (final b in books)
+        if (b.download != null) b.book.id,
+    ];
     try {
-      for (final item in books) {
-        if (item.download != null && !active.contains(item.book.id)) {
-          await controller.remove(item.book.id);
-        }
-      }
+      await controller.removeMany(ids);
     } on Exception catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(describeError(error))));
     }

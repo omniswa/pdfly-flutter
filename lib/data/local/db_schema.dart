@@ -1,6 +1,7 @@
 abstract final class DbSchema {
   static const String fileName = 'pdfly.db';
   static const int version = 1;
+  static const Map<int, List<String>> migrations = {};
 
   static const String books = 'books';
   static const String downloads = 'downloads';

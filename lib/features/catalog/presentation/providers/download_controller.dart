@@ -1,35 +1,59 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:pdfly/core/network/cancel_token.dart';
 
 import '../../../../core/di/providers.dart';
+import '../../../../core/network/cancel_token.dart';
 import '../../domain/entities/book.dart';
 import '../../domain/entities/library_book.dart';
 import 'catalog_controller.dart';
 
+@immutable
+class ActiveDownload {
+  const ActiveDownload(this.bookId, [this.fraction]);
+
+  final int bookId;
+  final double? fraction;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ActiveDownload &&
+      other.bookId == bookId &&
+      other.fraction == fraction;
+
+  @override
+  int get hashCode => Object.hash(bookId, fraction);
+}
+
 final downloadControllerProvider =
-    NotifierProvider<DownloadController, Map<int, double?>>(
+    NotifierProvider<DownloadController, ActiveDownload?>(
       DownloadController.new,
     );
 
-class DownloadController extends Notifier<Map<int, double?>> {
+class DownloadController extends Notifier<ActiveDownload?> {
   static const double _progressStep = 0.01;
 
-  final Map<int, Future<DownloadRecord>> _inFlight = {};
-  final Map<int, CancelToken> _tokens = {};
+  Future<DownloadRecord>? _current;
+  CancelToken? _token;
 
   @override
-  Map<int, double?> build() => const {};
+  ActiveDownload? build() => null;
 
-  Future<DownloadRecord> download(Book book) =>
-      _inFlight[book.id] ??= _run(book).whenComplete(() {
-        _inFlight.remove(book.id);
-      });
+  Future<DownloadRecord> download(Book book) {
+    final active = state;
+    if (active != null) {
+      if (active.bookId == book.id) return _current!;
+      throw StateError('Another download is already in progress.');
+    }
+    return _current = _run(book).whenComplete(() => _current = null);
+  }
 
-  void cancel(int bookId) => _tokens[bookId]?.cancel();
+  void cancel(int bookId) {
+    if (state?.bookId == bookId) _token?.cancel();
+  }
 
   Future<DownloadRecord> _run(Book book) async {
-    final token = _tokens[book.id] = CancelToken();
-    state = {...state, book.id: null};
+    final token = _token = CancelToken();
+    state = ActiveDownload(book.id);
     try {
       final record = await ref
           .read(bookFileRepositoryProvider)
@@ -37,25 +61,33 @@ class DownloadController extends Notifier<Map<int, double?>> {
             book,
             cancelToken: token,
             onProgress: (fraction) {
-              final last = state[book.id];
-              if (fraction != null &&
-                  (last == null ||
-                      fraction - last >= _progressStep ||
-                      fraction >= 1)) {
-                state = {...state, book.id: fraction};
+              if (fraction == null) return;
+              final last = state?.fraction;
+              if (last == null ||
+                  fraction - last >= _progressStep ||
+                  fraction >= 1) {
+                state = ActiveDownload(book.id, fraction);
               }
             },
           );
       await ref.read(catalogControllerProvider.notifier).reloadFromCache();
       return record;
     } finally {
-      _tokens.remove(book.id);
-      state = {...state}..remove(book.id);
+      _token = null;
+      state = null;
     }
   }
 
-  Future<void> remove(int bookId) async {
-    await ref.read(bookFileRepositoryProvider).remove(bookId);
-    await ref.read(catalogControllerProvider.notifier).reloadFromCache();
+  Future<void> remove(int bookId) => removeMany([bookId]);
+
+  Future<void> removeMany(Iterable<int> bookIds) async {
+    final files = ref.read(bookFileRepositoryProvider);
+    try {
+      for (final id in bookIds) {
+        if (id != state?.bookId) await files.remove(id);
+      }
+    } finally {
+      await ref.read(catalogControllerProvider.notifier).reloadFromCache();
+    }
   }
 }

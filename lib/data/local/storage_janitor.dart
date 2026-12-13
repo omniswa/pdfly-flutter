@@ -58,9 +58,25 @@ class StorageJanitor {
     final directory = _documents.directory(AppConfig.booksDirectory);
     if (!await directory.exists()) return;
     await for (final entity in directory.list()) {
-      if (entity is File && !referenced.contains(p.normalize(entity.path))) {
-        await _deleteQuietly(entity);
+      if (entity is! File || referenced.contains(p.normalize(entity.path))) {
+        continue;
       }
+      if (await _isResumable(entity)) continue;
+      await _deleteQuietly(entity);
+    }
+  }
+
+  Future<bool> _isResumable(File file) async {
+    final path = file.path;
+    final isPartial =
+        path.endsWith(AppConfig.partialSuffix) ||
+        path.endsWith('${AppConfig.partialSuffix}${AppConfig.etagSuffix}');
+    if (!isPartial) return false;
+    try {
+      final age = DateTime.now().difference(await file.lastModified());
+      return age < AppConfig.partialMaxAge;
+    } on FileSystemException {
+      return false;
     }
   }
 

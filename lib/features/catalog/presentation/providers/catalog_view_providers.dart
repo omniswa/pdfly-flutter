@@ -28,9 +28,9 @@ enum CatalogFilter {
 enum CatalogSort {
   newest(AppStrings.sortNewest),
   oldest(AppStrings.sortOldest),
+  lastRead(AppStrings.sortLastRead),
   author(AppStrings.sortAuthor),
-  title(AppStrings.sortTitle),
-  lastRead(AppStrings.sortLastRead);
+  title(AppStrings.sortTitle);
 
   const CatalogSort(this.label);
 
@@ -48,6 +48,16 @@ class CatalogQuery {
   final String text;
   final CatalogFilter filter;
   final CatalogSort sort;
+
+  CatalogQuery copyWith({
+    String? text,
+    CatalogFilter? filter,
+    CatalogSort? sort,
+  }) => CatalogQuery(
+    text: text ?? this.text,
+    filter: filter ?? this.filter,
+    sort: sort ?? this.sort,
+  );
 }
 
 final catalogQueryProvider =
@@ -59,14 +69,11 @@ class CatalogQueryController extends Notifier<CatalogQuery> {
   @override
   CatalogQuery build() => const CatalogQuery();
 
-  void search(String text) =>
-      state = CatalogQuery(text: text, filter: state.filter, sort: state.sort);
+  void search(String text) => state = state.copyWith(text: text);
 
-  void select(CatalogFilter filter) =>
-      state = CatalogQuery(text: state.text, filter: filter, sort: state.sort);
+  void select(CatalogFilter filter) => state = state.copyWith(filter: filter);
 
-  void selectSort(CatalogSort sort) =>
-      state = CatalogQuery(text: state.text, filter: state.filter, sort: sort);
+  void selectSort(CatalogSort sort) => state = state.copyWith(sort: sort);
 }
 
 final visibleBooksProvider = Provider<List<LibraryBook>>((ref) {
@@ -81,47 +88,50 @@ final visibleBooksProvider = Provider<List<LibraryBook>>((ref) {
               item.book.author.toLowerCase().contains(needle)))
         item,
   ];
-  switch (query.sort) {
-    case CatalogSort.newest:
-      visible.sort(
-        (a, b) => _compareBookDates(a.book.date, b.book.date, newestFirst: true),
-      );
-    case CatalogSort.oldest:
-      visible.sort(
-        (a, b) => _compareBookDates(a.book.date, b.book.date, newestFirst: false),
-      );
-    case CatalogSort.title:
-      visible.sort(
-        (a, b) =>
-            a.book.title.toLowerCase().compareTo(b.book.title.toLowerCase()),
-      );
-    case CatalogSort.author:
-      visible.sort(
-        (a, b) =>
-            a.book.author.toLowerCase().compareTo(b.book.author.toLowerCase()),
-      );
-    case CatalogSort.lastRead:
-      visible.sort((a, b) {
-        final aLastRead = a.lastReadAt;
-        final bLastRead = b.lastReadAt;
-        if (aLastRead == null) return bLastRead == null ? 0 : 1;
-        if (bLastRead == null) return -1;
-        return bLastRead.compareTo(aLastRead);
-      });
-  }
+  final dates = {
+    for (final item in visible) item.book.id: DateTime.tryParse(item.book.date),
+  };
+  visible.sort((a, b) => _compare(a, b, query.sort, dates));
   return visible;
 });
 
-int _compareBookDates(
-  String a,
-  String b, {
-  required bool newestFirst,
-}) {
-  final aDate = DateTime.tryParse(a);
-  final bDate = DateTime.tryParse(b);
-  if (aDate == null) return bDate == null ? 0 : 1;
-  if (bDate == null) return -1;
-  return newestFirst ? bDate.compareTo(aDate) : aDate.compareTo(bDate);
+int _compare(
+  LibraryBook a,
+  LibraryBook b,
+  CatalogSort sort,
+  Map<int, DateTime?> dates,
+) {
+  final primary = switch (sort) {
+    CatalogSort.newest => _compareDates(
+      dates[a.book.id],
+      dates[b.book.id],
+      newestFirst: true,
+    ),
+    CatalogSort.oldest => _compareDates(
+      dates[a.book.id],
+      dates[b.book.id],
+      newestFirst: false,
+    ),
+    CatalogSort.lastRead => _compareDates(
+      a.lastReadAt,
+      b.lastReadAt,
+      newestFirst: true,
+    ),
+    CatalogSort.author => _compareText(a.book.author, b.book.author),
+    CatalogSort.title => _compareText(a.book.title, b.book.title),
+  };
+  if (primary != 0) return primary;
+  final byTitle = _compareText(a.book.title, b.book.title);
+  return byTitle != 0 ? byTitle : a.book.id.compareTo(b.book.id);
+}
+
+int _compareText(String a, String b) =>
+    a.toLowerCase().compareTo(b.toLowerCase());
+
+int _compareDates(DateTime? a, DateTime? b, {required bool newestFirst}) {
+  if (a == null) return b == null ? 0 : 1;
+  if (b == null) return -1;
+  return newestFirst ? b.compareTo(a) : a.compareTo(b);
 }
 
 final coverPathProvider = FutureProvider.autoDispose.family<String, Book>(

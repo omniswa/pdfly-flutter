@@ -47,6 +47,7 @@ class BookFileRepositoryImpl implements BookFileRepository {
       _files.resolve(record.relativePath),
       onProgress: onProgress,
       cancelToken: cancelToken,
+      resume: true,
       validateHeader: (header) => latin1.decode(header).contains(_pdfSignature),
     );
     await _local.saveDownload(book.id, record);
