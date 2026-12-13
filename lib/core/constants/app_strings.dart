@@ -2,6 +2,9 @@ abstract final class AppStrings {
   static const String appTitle = 'PDFly';
   static const String searchHint = 'Search title or author';
   static const String library = 'Library';
+  static const String continueReading = 'Continue reading';
+  static const String lastOpened = 'LAST OPENED';
+  static const String continueButton = 'Continue';
   static const String openSearch = 'Open search';
   static const String closeSearch = 'Close search';
   static const String sortBy = 'SORT BY';
@@ -58,7 +61,6 @@ abstract final class AppStrings {
   static String downloading(double fraction) =>
       'Downloading… ${percent(fraction)}';
 
-  static const String checkForUpdates = 'Check for updates';
   static const String storageTitle = 'Storage';
   static const String removeAllDownloads = 'Remove downloads';
   static const String removeAllTitle = 'Remove downloads?';

@@ -250,9 +250,32 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     PdfViewerController controller,
     PdfViewerGeneralTapHandlerDetails details,
   ) {
-    if (details.type != PdfViewerGeneralTapType.tap) return false;
-    _setChrome(!_chromeVisible);
-    return true;
+    switch (details.type) {
+      case PdfViewerGeneralTapType.tap:
+        _setChrome(!_chromeVisible);
+        return true;
+      case PdfViewerGeneralTapType.doubleTap:
+        _toggleZoom(controller, details.localPosition);
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  void _toggleZoom(PdfViewerController controller, Offset localPosition) {
+    final currentZoom = controller.currentZoom;
+    final homeZoom = controller.coverScale;
+    final targetZoom = currentZoom > homeZoom + 0.01
+        ? homeZoom
+        : controller.getNextZoom(loop: false);
+    if ((targetZoom - currentZoom).abs() < 0.01) return;
+
+    unawaited(
+      controller.zoomOnLocalPosition(
+        localPosition: localPosition,
+        newZoom: targetZoom,
+      ),
+    );
   }
 
   Future<void> _showContents() async {
@@ -316,6 +339,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   PdfViewerParams _params(ReaderPreferences preferences) {
     final paged = preferences.scrollMode == ScrollMode.paged;
     return PdfViewerParams(
+      zoomStepsDelegateProvider: const PdfViewerZoomStepsDelegateProviderSmart(
+        zoomStep: 1.24,
+      ),
       backgroundColor: AppTheme.readerCanvas,
       layoutStrategy: paged
           ? const SequentialPagesLayout(

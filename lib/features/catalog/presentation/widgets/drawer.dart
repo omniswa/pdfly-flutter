@@ -62,15 +62,6 @@ class CatalogDrawer extends ConsumerWidget {
                 ),
               const Divider(),
               ListTile(
-                leading: const Icon(Icons.sync),
-                title: const Text(AppStrings.checkForUpdates),
-                onTap: () {
-                  final catalog = ref.read(catalogControllerProvider.notifier);
-                  Navigator.pop(context);
-                  unawaited(catalog.refresh());
-                },
-              ),
-              ListTile(
                 leading: const Icon(Icons.storage_outlined),
                 title: const Text(AppStrings.storageTitle),
                 subtitle: Text(

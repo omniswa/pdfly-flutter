@@ -13,6 +13,7 @@ import '../providers/catalog_view_providers.dart';
 import '../providers/download_controller.dart';
 import '../widgets/book_card.dart';
 import '../widgets/catalog_header.dart';
+import '../widgets/continue_reading_card.dart';
 import '../widgets/drawer.dart';
 import '../widgets/message_view.dart';
 import '../../../../core/error/app_exception.dart';
@@ -175,6 +176,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 
   Widget _library(CatalogState state) {
     final books = ref.watch(visibleBooksProvider);
+    final lastOpened = _lastOpenedBook(state.books);
     return RefreshIndicator(
       onRefresh: () {
         ref.invalidate(coverPathProvider);
@@ -186,6 +188,16 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         slivers: [
           if (state.refreshError != null)
             const SliverToBoxAdapter(child: _OfflineBanner()),
+          if (lastOpened != null)
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              sliver: SliverToBoxAdapter(
+                child: ContinueReadingCard(
+                  item: lastOpened,
+                  onTap: () => _open(lastOpened),
+                ),
+              ),
+            ),
           if (books.isEmpty)
             SliverFillRemaining(
               hasScrollBody: false,
@@ -226,6 +238,19 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         ],
       ),
     );
+  }
+
+  LibraryBook? _lastOpenedBook(List<LibraryBook> books) {
+    LibraryBook? lastOpened;
+    for (final item in books) {
+      final lastReadAt = item.lastReadAt;
+      final currentReadAt = lastOpened?.lastReadAt;
+      if (lastReadAt != null &&
+          (currentReadAt == null || lastReadAt.isAfter(currentReadAt))) {
+        lastOpened = item;
+      }
+    }
+    return lastOpened;
   }
 }
 
