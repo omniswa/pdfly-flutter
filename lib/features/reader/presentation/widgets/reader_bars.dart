@@ -142,7 +142,10 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
                 final page = _scrub?.round() ?? status.page;
                 return Row(
                   children: [
-                    Text(AppStrings.pageOf(page, status.totalPages)),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 64),
+                      child: Text(AppStrings.pageOf(page, status.totalPages)),
+                    ),
                     Expanded(
                       child: Slider(
                         min: 1,
@@ -159,7 +162,13 @@ class _ReaderBottomBarState extends State<ReaderBottomBar> {
                         },
                       ),
                     ),
-                    Text(AppStrings.percent(status.progress)),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 40),
+                      child: Text(
+                        AppStrings.percent(status.progress),
+                        textAlign: TextAlign.end,
+                      ),
+                    ),
                   ],
                 );
               },

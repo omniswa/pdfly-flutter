@@ -17,6 +17,7 @@ abstract final class AppStrings {
   static const String sortTitle = 'Title';
   static const String sortAuthor = 'Author';
   static const String sortLastRead = 'Last read';
+  static const String myBooks = "My Books";
 
   static const String badgeNotDownloaded = 'Not downloaded';
   static const String badgeDownloading = 'Downloading';

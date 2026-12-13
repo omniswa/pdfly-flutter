@@ -10,6 +10,15 @@ class DownloadRecord {
 
   final int version;
   final String relativePath;
+
+  @override
+  bool operator ==(Object other) =>
+      other is DownloadRecord &&
+      other.version == version &&
+      other.relativePath == relativePath;
+
+  @override
+  int get hashCode => Object.hash(version, relativePath);
 }
 
 @immutable
@@ -34,4 +43,15 @@ class LibraryBook {
       DownloadStatus.updateAvailable,
     _ => DownloadStatus.downloaded,
   };
+
+  @override
+  bool operator ==(Object other) =>
+      other is LibraryBook &&
+      other.book == book &&
+      other.download == download &&
+      other.progress == progress &&
+      other.lastReadAt == lastReadAt;
+
+  @override
+  int get hashCode => Object.hash(book, download, progress, lastReadAt);
 }

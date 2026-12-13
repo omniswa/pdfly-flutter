@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,7 +34,7 @@ class CatalogDrawer extends ConsumerWidget {
                       Icons.local_library_outlined,
                       color: colorScheme.onSurfaceVariant,
                     ),
-                    SizedBox(width: 8),
+                    const SizedBox(width: 8),
                     Text(
                       AppStrings.appTitle,
                       style: Theme.of(context).textTheme.headlineMedium,
@@ -44,7 +42,7 @@ class CatalogDrawer extends ConsumerWidget {
                   ],
                 ),
               ),
-              Divider(),
+              const Divider(),
               for (final option in CatalogFilter.values)
                 ListTile(
                   leading: Icon(switch (option) {
@@ -60,6 +58,13 @@ class CatalogDrawer extends ConsumerWidget {
                     Navigator.pop(context);
                   },
                 ),
+              const Divider(),
+              ListTile(
+                leading: const Icon(Icons.shelves),
+                title: const Text(AppStrings.myBooks),
+                onTap: () => {},
+                trailing: const Icon(Icons.chevron_right_outlined),
+              ),
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.storage_outlined),

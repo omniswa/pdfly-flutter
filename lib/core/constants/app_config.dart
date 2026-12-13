@@ -27,4 +27,5 @@ abstract final class ReaderConfig {
   static const Duration relayoutSettle = Duration(milliseconds: 80);
   static const Duration toolbarAnimation = Duration(milliseconds: 220);
   static const Duration jumpAnimation = Duration(milliseconds: 250);
+  static const Duration captureThrottle = Duration(milliseconds: 100);
 }

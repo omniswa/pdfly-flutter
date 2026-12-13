@@ -41,6 +41,9 @@ class BookCard extends ConsumerWidget {
 
     return Semantics(
       button: true,
+      excludeSemantics: true,
+      onTap: onTap,
+      onLongPress: onLongPress,
       label: AppStrings.bookLabel(book.title, book.author, badge.label),
       child: Material(
         clipBehavior: Clip.antiAlias,

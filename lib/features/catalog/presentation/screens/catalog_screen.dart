@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/di/providers.dart';
+import '../../../../core/error/app_exception.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../reader/presentation/screens/reader_screen.dart';
+import '../../domain/entities/book.dart';
 import '../../domain/entities/library_book.dart';
 import '../providers/catalog_controller.dart';
 import '../providers/catalog_view_providers.dart';
@@ -14,11 +16,9 @@ import '../providers/download_controller.dart';
 import '../widgets/book_card.dart';
 import '../widgets/catalog_header.dart';
 import '../widgets/continue_reading_card.dart';
+import '../widgets/download_sheet.dart';
 import '../widgets/drawer.dart';
 import '../widgets/message_view.dart';
-import '../../../../core/error/app_exception.dart';
-import '../../domain/entities/book.dart';
-import '../widgets/download_sheet.dart';
 
 class CatalogScreen extends ConsumerStatefulWidget {
   const CatalogScreen({super.key});
@@ -57,18 +57,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
           !(ModalRoute.of(context)?.isCurrent ?? false)) {
         return;
       }
-      final filePath = path;
-      unawaited(
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => ReaderScreen(
-              bookId: id,
-              title: item.book.title,
-              filePath: filePath,
-            ),
-          ),
-        ),
-      );
+      unawaited(_pushReader(id, item, path));
     } on CancelledException {
       // The user cancelled in the sheet. An old copy, if any, is untouched.
     } on Exception catch (error) {
@@ -76,6 +65,22 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
     } finally {
       _opening = false;
     }
+  }
+
+  Future<void> _pushReader(int id, LibraryBook item, String filePath) async {
+    final redownload = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => ReaderScreen(
+          bookId: id,
+          title: item.book.title,
+          filePath: filePath,
+        ),
+      ),
+    );
+    if (redownload != true || !mounted) return;
+    final books = ref.read(catalogControllerProvider).value?.books ?? const [];
+    final fresh = books.where((b) => b.book.id == id).firstOrNull ?? item;
+    unawaited(_open(fresh));
   }
 
   Future<DownloadRecord> _download(Book book) async {
@@ -176,19 +181,17 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
 
   Widget _library(CatalogState state) {
     final books = ref.watch(visibleBooksProvider);
+    final filter = ref.watch(catalogQueryProvider).filter;
     final lastOpened = _lastOpenedBook(state.books);
     return RefreshIndicator(
-      onRefresh: () {
-        ref.invalidate(coverPathProvider);
-        return ref.read(catalogControllerProvider.notifier).refresh();
-      },
+      onRefresh: ref.read(catalogControllerProvider.notifier).refresh,
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         slivers: [
           if (state.refreshError != null)
             const SliverToBoxAdapter(child: _OfflineBanner()),
-          if (lastOpened != null)
+          if (filter == CatalogFilter.all && lastOpened != null)
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               sliver: SliverToBoxAdapter(
@@ -250,6 +253,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
         lastOpened = item;
       }
     }
+    if ((lastOpened?.progress ?? 0) >= 1) return null;
     return lastOpened;
   }
 }

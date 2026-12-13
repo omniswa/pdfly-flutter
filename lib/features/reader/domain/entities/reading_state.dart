@@ -13,6 +13,17 @@ class ReadingPosition {
   final double anchorX;
   final double anchorY;
   final double zoom;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReadingPosition &&
+      other.page == page &&
+      other.anchorX == anchorX &&
+      other.anchorY == anchorY &&
+      other.zoom == zoom;
+
+  @override
+  int get hashCode => Object.hash(page, anchorX, anchorY, zoom);
 }
 
 @immutable
@@ -31,4 +42,17 @@ class ReadingState {
 
   final double progress;
   final DateTime lastReadAt;
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReadingState &&
+      other.bookId == bookId &&
+      other.position == position &&
+      other.totalPages == totalPages &&
+      other.progress == progress &&
+      other.lastReadAt == lastReadAt;
+
+  @override
+  int get hashCode =>
+      Object.hash(bookId, position, totalPages, progress, lastReadAt);
 }

@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
@@ -10,15 +13,26 @@ import 'core/theme/app_theme.dart';
 import 'data/local/app_database.dart';
 import 'data/local/storage_janitor.dart';
 
+void _report(Object error, StackTrace stackTrace) {
+  FlutterError.reportError(
+    FlutterErrorDetails(exception: error, stack: stackTrace),
+  );
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  PlatformDispatcher.instance.onError = (error, stack) {
+    _report(error, stack);
+    return true;
+  };
+
   try {
     final database = await AppDatabase.open();
     final documents = FileStore(
       (await getApplicationDocumentsDirectory()).path,
     );
     final cache = FileStore((await getApplicationCacheDirectory()).path);
-    await StorageJanitor(database, documents, cache).sweep();
     runApp(
       ProviderScope(
         retry: (retryCount, error) => null,
@@ -30,10 +44,11 @@ Future<void> main() async {
         child: const PdflyApp(),
       ),
     );
-  } on Exception catch (error, stackTrace) {
-    FlutterError.reportError(
-      FlutterErrorDetails(exception: error, stack: stackTrace),
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => unawaited(StorageJanitor(database, documents, cache).sweep()),
     );
+  } catch (error, stackTrace) {
+    _report(error, stackTrace);
     runApp(
       MaterialApp(
         theme: AppTheme.light,

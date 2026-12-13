@@ -9,10 +9,17 @@ import '../../domain/entities/library_book.dart';
 @immutable
 class CatalogState {
   const CatalogState(this.books, {this.refreshError});
-
   final List<LibraryBook> books;
-
   final Object? refreshError;
+
+  @override
+  bool operator ==(Object other) =>
+      other is CatalogState &&
+      other.refreshError == refreshError &&
+      listEquals(other.books, books);
+
+  @override
+  int get hashCode => Object.hash(refreshError, Object.hashAll(books));
 }
 
 final catalogControllerProvider =

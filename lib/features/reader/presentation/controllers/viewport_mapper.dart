@@ -29,12 +29,15 @@ abstract final class ViewportMapper {
     final visible = controller.visibleRect;
     final paged = mode == ScrollMode.paged;
 
+    final home = controller.coverScale;
+    final relativeZoom = home > 0 ? controller.currentZoom / home : 1.0;
+
     return (
       position: ReadingPosition(
         page: page,
         anchorX: (visible.center.dx - rect.left) / rect.width,
         anchorY: (visible.center.dy - rect.top) / rect.height,
-        zoom: controller.currentZoom,
+        zoom: relativeZoom,
       ),
       totalPages: pages.length,
       progress: ProgressCalculator.calculate(
@@ -59,7 +62,11 @@ abstract final class ViewportMapper {
       rect.left + position.anchorX * rect.width,
       rect.top + position.anchorY * rect.height,
     );
-    final zoom = position.zoom.clamp(controller.minScale, controller.maxScale);
+    final home = controller.coverScale;
+    final absoluteZoom = home > 0
+        ? position.zoom * home
+        : controller.currentZoom;
+    final zoom = absoluteZoom.clamp(controller.minScale, controller.maxScale);
     await controller.goTo(
       controller.calcMatrixFor(center, zoom: zoom),
       duration: Duration.zero,

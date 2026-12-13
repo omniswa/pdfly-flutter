@@ -18,10 +18,23 @@ class ReaderPreferences {
   final ScrollMode scrollMode;
   final double pageSpacing;
 
-  ReaderPreferences copyWith({ReadingTheme? theme, ScrollMode? scrollMode, double? pageSpacing}) =>
-      ReaderPreferences(
-        theme: theme ?? this.theme,
-        scrollMode: scrollMode ?? this.scrollMode,
-        pageSpacing: pageSpacing ?? this.pageSpacing,
-      );
+  ReaderPreferences copyWith({
+    ReadingTheme? theme,
+    ScrollMode? scrollMode,
+    double? pageSpacing,
+  }) => ReaderPreferences(
+    theme: theme ?? this.theme,
+    scrollMode: scrollMode ?? this.scrollMode,
+    pageSpacing: pageSpacing ?? this.pageSpacing,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is ReaderPreferences &&
+      other.theme == theme &&
+      other.scrollMode == scrollMode &&
+      other.pageSpacing == pageSpacing;
+
+  @override
+  int get hashCode => Object.hash(theme, scrollMode, pageSpacing);
 }
