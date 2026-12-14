@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:pdfly/features/my_books/presentation/widgets/incoming_pdf_host.dart';
 
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
@@ -10,10 +11,12 @@ class PdflyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: AppStrings.appTitle,
-        debugShowCheckedModeBanner: false,
-        theme: AppTheme.light,
-        darkTheme: AppTheme.dark,
-        home: const GoalCelebrationHost(child: CatalogScreen()),
-      );
+    title: AppStrings.appTitle,
+    debugShowCheckedModeBanner: false,
+    theme: AppTheme.light,
+    darkTheme: AppTheme.dark,
+    home: const GoalCelebrationHost(
+      child: IncomingPdfHost(child: CatalogScreen()),
+    ),
+  );
 }

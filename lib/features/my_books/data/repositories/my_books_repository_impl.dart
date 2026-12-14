@@ -54,7 +54,7 @@ class MyBooksRepositoryImpl implements MyBooksRepository {
   ];
 
   @override
-  Future<ImportOutcome> importPdf(PickedPdf source) async {
+  Future<ImportResult> importPdf(PickedPdf source) async {
     final addedAt = DateTime.now();
     final stem = '${addedAt.microsecondsSinceEpoch}_${_sequence++}';
     final fileName = '$stem.pdf';
@@ -67,16 +67,23 @@ class MyBooksRepositoryImpl implements MyBooksRepository {
     try {
       await target.parent.create(recursive: true);
       await File(source.path).copy(partial.path);
-      if (!await _hasPdfSignature(partial)) return ImportOutcome.invalid;
+      if (!await _hasPdfSignature(partial)) {
+        return const ImportResult(ImportOutcome.invalid);
+      }
 
       final size = await partial.length();
-      if (await _isDuplicate(partial, size)) return ImportOutcome.duplicate;
+      if (await _findDuplicate(partial, size) case final existing?) {
+        return ImportResult(
+          ImportOutcome.duplicate,
+          await _local.idOfFile(existing),
+        );
+      }
 
       await partial.rename(target.path);
       final image = await _inspector.inspect(target.path);
       final savedCover = image == null ? false : await _saveCover(cover, image);
 
-      await _local.insert(
+      final id = await _local.insert(
         title: titleFromFileName(source.name),
         fileName: fileName,
         coverName: savedCover ? coverName : null,
@@ -84,14 +91,14 @@ class MyBooksRepositoryImpl implements MyBooksRepository {
         addedAt: addedAt,
       );
       committed = true;
-      return ImportOutcome.imported;
+      return ImportResult(ImportOutcome.imported, id);
     } on PasswordProtectedException {
-      return ImportOutcome.passwordProtected;
+      return const ImportResult(ImportOutcome.passwordProtected);
     } on InvalidDocumentException {
-      return ImportOutcome.invalid;
+      return const ImportResult(ImportOutcome.invalid);
     } on Exception catch (error, stackTrace) {
       _report(error, stackTrace);
-      return ImportOutcome.failed;
+      return const ImportResult(ImportOutcome.failed);
     } finally {
       await _deleteQuietly(partial);
       if (!committed) {
@@ -99,6 +106,17 @@ class MyBooksRepositoryImpl implements MyBooksRepository {
         await _deleteQuietly(cover);
       }
     }
+  }
+
+  Future<String?> _findDuplicate(File candidate, int size) async {
+    for (final name in await _local.fileNamesOfSize(size)) {
+      final existing = _pdf(name);
+      if (await existing.exists() &&
+          await _sameContent(candidate, existing, size)) {
+        return name;
+      }
+    }
+    return null;
   }
 
   @override
@@ -152,17 +170,6 @@ class MyBooksRepositoryImpl implements MyBooksRepository {
     } finally {
       await handle.close();
     }
-  }
-
-  Future<bool> _isDuplicate(File candidate, int size) async {
-    for (final name in await _local.fileNamesOfSize(size)) {
-      final existing = _pdf(name);
-      if (await existing.exists() &&
-          await _sameContent(candidate, existing, size)) {
-        return true;
-      }
-    }
-    return false;
   }
 
   Future<bool> _sameContent(File a, File b, int size) async {

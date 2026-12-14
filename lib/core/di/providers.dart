@@ -2,6 +2,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:pdfly/features/my_books/data/services/method_channel_incoming_pdf_source.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../../features/catalog/data/datasources/catalog_local_data_source.dart';
@@ -102,3 +103,9 @@ final myBooksRepositoryProvider = Provider<MyBooksRepository>(
 final myReadingStateRepositoryProvider = Provider<ReadingStateRepository>(
   (ref) => SqliteReadingStateRepository(ref.watch(myBooksDatabaseProvider)),
 );
+
+final incomingPdfSourceProvider = Provider<IncomingPdfSource>((ref) {
+  final source = MethodChannelIncomingPdfSource();
+  ref.onDispose(source.dispose);
+  return source;
+});

@@ -6,7 +6,7 @@ abstract interface class MyBooksRepository {
 
   Future<List<MyBook>> readAll();
 
-  Future<ImportOutcome> importPdf(PickedPdf source);
+  Future<ImportResult> importPdf(PickedPdf source);
 
   Future<void> rename(int id, String title);
 

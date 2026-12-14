@@ -3,16 +3,15 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pdfly/features/my_books/presentation/import_summary.dart';
+import 'package:pdfly/features/my_books/presentation/open_my_book.dart';
 
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/di/providers.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/widgets/library_header.dart';
 import '../../../catalog/presentation/widgets/continue_reading_card.dart';
 import '../../../catalog/presentation/widgets/message_view.dart';
-import '../../../reader/presentation/screens/reader_screen.dart';
 import '../../domain/entities/my_book.dart';
-import '../../domain/entities/pdf_import.dart';
 import '../providers/import_controller.dart';
 import '../providers/my_books_controller.dart';
 import '../providers/my_books_view_providers.dart';
@@ -39,23 +38,11 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
           .read(importControllerProvider.notifier)
           .importFromDevice();
       if (summary == null || summary.isEmpty) return;
-      _showMessage(_describeImport(summary));
+      _showMessage(describeImport(summary));
     } on Exception catch (error) {
       _showMessage(describeError(error));
     }
   }
-
-  String _describeImport(ImportSummary summary) => [
-    for (final outcome in ImportOutcome.values)
-      if (summary[outcome] case final count?)
-        switch (outcome) {
-          ImportOutcome.imported => AppStrings.importedCount(count),
-          ImportOutcome.duplicate => AppStrings.duplicateCount(count),
-          ImportOutcome.invalid => AppStrings.invalidCount(count),
-          ImportOutcome.passwordProtected => AppStrings.protectedCount(count),
-          ImportOutcome.failed => AppStrings.failedCount(count),
-        },
-  ].join(' · ');
 
   Future<void> _open(MyBook book) async {
     if (_opening) return;
@@ -68,24 +55,7 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
         return;
       }
       if (!mounted) return;
-      final readingStates = ref.read(myReadingStateRepositoryProvider);
-      unawaited(
-        Navigator.of(context).push<bool>(
-          MaterialPageRoute<bool>(
-            builder: (_) => ReaderScreen(
-              bookId: book.id,
-              activityKey:
-                  'mine:${book.id}:${book.addedAt.millisecondsSinceEpoch}',
-              title: book.title,
-              filePath: book.filePath,
-              readingStates: readingStates,
-              onClosed: library.reload,
-              onDiscard: () => library.delete(book.id),
-              discardLabel: AppStrings.removeFromMyBooks,
-            ),
-          ),
-        ),
-      );
+      unawaited(Navigator.of(context).push<bool>(myBookReaderRoute(ref, book)));
     } on Exception catch (error) {
       _showMessage(describeError(error));
     } finally {

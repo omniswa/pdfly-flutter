@@ -68,7 +68,7 @@ class MyBooksLocalDataSource {
     ];
   });
 
-  Future<void> insert({
+  Future<int> insert({
     required String title,
     required String fileName,
     required String? coverName,
@@ -83,6 +83,16 @@ class MyBooksLocalDataSource {
       MyBooksSchema.addedAt: addedAt.millisecondsSinceEpoch,
     }),
   );
+
+  Future<int?> idOfFile(String fileName) => guardDb(() async {
+    final rows = await _db.query(
+      MyBooksSchema.books,
+      columns: [DbSchema.id],
+      where: '${MyBooksSchema.fileNameColumn} = ?',
+      whereArgs: [fileName],
+    );
+    return rows.isEmpty ? null : rows.first[DbSchema.id]! as int;
+  });
 
   Future<void> rename(int id, String title) => guardDb(
     () => _db.update(

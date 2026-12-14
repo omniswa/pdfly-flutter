@@ -23,11 +23,14 @@ class ImportProgress {
 }
 
 typedef ImportSummary = Map<ImportOutcome, int>;
+typedef ImportBatch = ({ImportSummary summary, List<int> bookIds});
 
 final importControllerProvider =
     NotifierProvider<ImportController, ImportProgress?>(ImportController.new);
 
 class ImportController extends Notifier<ImportProgress?> {
+  Future<void> _queue = Future<void>.value();
+
   @override
   ImportProgress? build() => null;
 
@@ -35,21 +38,44 @@ class ImportController extends Notifier<ImportProgress?> {
     if (state != null) return null;
     state = const ImportProgress();
     final picker = ref.read(pdfPickerProvider);
-    final repository = ref.read(myBooksRepositoryProvider);
-    final library = ref.read(myBooksControllerProvider.notifier);
-    final summary = <ImportOutcome, int>{};
     try {
       final files = await picker.pick();
-      for (final (index, file) in files.indexed) {
-        state = ImportProgress(index + 1, files.length);
-        final outcome = await repository.importPdf(file);
-        summary.update(outcome, (count) => count + 1, ifAbsent: () => 1);
-        if (outcome == ImportOutcome.imported) await library.reload();
-      }
-      return summary;
+      return (await _import(files)).summary;
     } finally {
       await picker.cleanUp();
       state = null;
     }
+  }
+
+  /// For files handed in by other apps ("Open with", share).
+  Future<ImportBatch> importIncoming(List<PickedPdf> files) =>
+      _serialized(() async {
+        state = const ImportProgress();
+        try {
+          return await _import(files);
+        } finally {
+          state = null;
+        }
+      });
+
+  Future<T> _serialized<T>(Future<T> Function() job) {
+    final run = _queue.then((_) => job());
+    _queue = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<ImportBatch> _import(List<PickedPdf> files) async {
+    final repository = ref.read(myBooksRepositoryProvider);
+    final library = ref.read(myBooksControllerProvider.notifier);
+    final summary = <ImportOutcome, int>{};
+    final ids = <int>[];
+    for (final (index, file) in files.indexed) {
+      state = ImportProgress(index + 1, files.length);
+      final result = await repository.importPdf(file);
+      summary.update(result.outcome, (c) => c + 1, ifAbsent: () => 1);
+      if (result.bookId case final id?) ids.add(id);
+      if (result.outcome == ImportOutcome.imported) await library.reload();
+    }
+    return (summary: summary, bookIds: ids);
   }
 }

@@ -8,4 +8,14 @@ class PickedPdf {
   final String name;
 }
 
+@immutable
+class ImportResult {
+  const ImportResult(this.outcome, [this.bookId]);
+
+  final ImportOutcome outcome;
+
+  /// Set for `imported` and `duplicate`, so callers can open the book.
+  final int? bookId;
+}
+
 enum ImportOutcome { imported, duplicate, invalid, passwordProtected, failed }
