@@ -1,32 +1,36 @@
 import 'dart:io';
 
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
-import '../../domain/entities/library_book.dart';
-import '../providers/catalog_view_providers.dart';
 
-class ContinueReadingCard extends ConsumerWidget {
+class ContinueReadingCard extends StatelessWidget {
   const ContinueReadingCard({
     super.key,
-    required this.item,
+    required this.title,
+    required this.coverPath,
+    required this.progress,
     required this.onTap,
+    this.subtitle,
   });
 
-  final LibraryBook item;
+  final String title;
+  final String? subtitle;
+  final String? coverPath;
+  final double? progress;
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final progress = item.progress?.clamp(0.0, 1.0).toDouble();
-    final coverPath = ref.watch(coverPathProvider(item.book)).value;
+    final progress = this.progress?.clamp(0.0, 1.0).toDouble();
+    final coverPath = this.coverPath;
+    final subtitle = this.subtitle;
 
     return Semantics(
       button: true,
-      label: '${AppStrings.continueReading}: ${item.book.title}',
+      label: '${AppStrings.continueReading}: $title',
       child: Material(
         color: colors.primaryContainer,
         borderRadius: BorderRadius.circular(4),
@@ -82,7 +86,7 @@ class ContinueReadingCard extends ConsumerWidget {
                       ),
                       const SizedBox(height: 5),
                       Text(
-                        item.book.title,
+                        title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium?.copyWith(
@@ -90,15 +94,17 @@ class ContinueReadingCard extends ConsumerWidget {
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        item.book.author,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onPrimaryContainer,
+                      if (subtitle != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onPrimaryContainer,
+                          ),
                         ),
-                      ),
+                      ],
                       const SizedBox(height: 12),
                       if (progress != null) ...[
                         LinearProgressIndicator(

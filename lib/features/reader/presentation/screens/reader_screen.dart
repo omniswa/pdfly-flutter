@@ -9,13 +9,11 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../../../../core/constants/app_config.dart';
 import '../../../../core/constants/app_strings.dart';
-import '../../../../core/di/providers.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../catalog/presentation/providers/catalog_controller.dart';
-import '../../../catalog/presentation/providers/download_controller.dart';
 import '../../domain/entities/reader_preferences.dart';
 import '../../domain/entities/reading_state.dart';
+import '../../domain/repositories/reader_repositories.dart';
 import '../controllers/reading_session.dart';
 import '../controllers/viewport_mapper.dart';
 import '../providers/preferences_controller.dart';
@@ -28,11 +26,25 @@ class ReaderScreen extends ConsumerStatefulWidget {
     required this.bookId,
     required this.title,
     required this.filePath,
+    required this.readingStates,
+    required this.onClosed,
+    required this.onDiscard,
+    required this.discardLabel,
   });
 
   final int bookId;
   final String title;
   final String filePath;
+
+  /// Where progress is kept. Each library has its own store.
+  final ReadingStateRepository readingStates;
+
+  /// Called after the final progress save.
+  final Future<void> Function() onClosed;
+
+  /// Removes a file that cannot be opened.
+  final Future<void> Function() onDiscard;
+  final String discardLabel;
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
@@ -40,10 +52,6 @@ class ReaderScreen extends ConsumerStatefulWidget {
 
 class _ReaderScreenState extends ConsumerState<ReaderScreen>
     with WidgetsBindingObserver {
-  static final ui.Paint _nightPaint = ui.Paint()
-    ..color = AppTheme.nightPageTint
-    ..blendMode = ui.BlendMode.difference;
-
   final PdfViewerController _controller = PdfViewerController();
   final ValueNotifier<PageStatus?> _status = ValueNotifier(null);
   final ValueNotifier<bool> _chrome = ValueNotifier(true);
@@ -75,9 +83,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   @override
   void initState() {
     super.initState();
-    final repository = ref.read(readingStateRepositoryProvider);
-    final catalog = ref.read(catalogControllerProvider.notifier);
-    _session = ReadingSession(repository, onClosed: catalog.reloadFromCache);
+    _session = ReadingSession(widget.readingStates, onClosed: widget.onClosed);
     _savedState = _loadSavedState();
     _lifecycle = AppLifecycleListener(
       onInactive: () {
@@ -120,9 +126,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   Future<ReadingState?> _loadSavedState() async {
     try {
-      final state = await ref
-          .read(readingStateRepositoryProvider)
-          .find(widget.bookId);
+      final state = await widget.readingStates.find(widget.bookId);
       _initialPosition = state?.position;
       return state;
     } on Exception catch (error, stackTrace) {
@@ -318,7 +322,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   Future<void> _discardBrokenFile() async {
     try {
-      await ref.read(downloadControllerProvider.notifier).remove(widget.bookId);
+      await widget.onDiscard();
       if (mounted) Navigator.pop<bool>(context, true);
     } on Exception catch (error) {
       if (!mounted) return;
@@ -347,15 +351,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
           const SizedBox(height: 12),
           OutlinedButton(
             onPressed: _discardBrokenFile,
-            child: const Text(AppStrings.redownload),
+            child: Text(widget.discardLabel),
           ),
         ],
       ),
     );
   }
-
-  void _paintNight(ui.Canvas canvas, ui.Rect pageRect, PdfPage page) =>
-      canvas.drawRect(pageRect, _nightPaint);
 
   PdfViewerParams _paramsFor(ReaderPreferences preferences) {
     if (_cachedPrefs == preferences && _cachedParams != null) {
@@ -390,7 +391,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       paging: paged ? const PdfPaging() : null,
       pageAnchor: paged ? PdfPageAnchor.center : PdfPageAnchor.top,
       pageDropShadow: null,
-      pagePaintCallbacks: night ? [_paintNight] : const [],
+      pageImageColorFilter: night
+          ? const ui.ColorFilter.mode(
+              AppTheme.nightPageTint,
+              ui.BlendMode.difference,
+            )
+          : null,
       textSelectionParams: const PdfTextSelectionParams(enabled: false),
       onViewerReady: _onViewerReady,
       onPageChanged: (_) => _scheduleCapture(),

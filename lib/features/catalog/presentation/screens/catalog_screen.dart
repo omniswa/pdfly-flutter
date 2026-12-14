@@ -68,12 +68,19 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   }
 
   Future<void> _pushReader(int id, LibraryBook item, String filePath) async {
+    final readingStates = ref.read(readingStateRepositoryProvider);
+    final catalog = ref.read(catalogControllerProvider.notifier);
+    final downloads = ref.read(downloadControllerProvider.notifier);
     final redownload = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) => ReaderScreen(
           bookId: id,
           title: item.book.title,
           filePath: filePath,
+          readingStates: readingStates,
+          onClosed: catalog.reloadFromCache,
+          onDiscard: () => downloads.remove(id),
+          discardLabel: AppStrings.redownload,
         ),
       ),
     );
@@ -195,9 +202,16 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               sliver: SliverToBoxAdapter(
-                child: ContinueReadingCard(
-                  item: lastOpened,
-                  onTap: () => _open(lastOpened),
+                child: Consumer(
+                  builder: (_, ref, _) => ContinueReadingCard(
+                    title: lastOpened.book.title,
+                    subtitle: lastOpened.book.author,
+                    coverPath: ref
+                        .watch(coverPathProvider(lastOpened.book))
+                        .value,
+                    progress: lastOpened.progress,
+                    onTap: () => _open(lastOpened),
+                  ),
                 ),
               ),
             ),

@@ -8,6 +8,8 @@ abstract final class AppConfig {
 
   static const String booksDirectory = 'books';
   static const String coversDirectory = 'covers';
+  static const String myBooksDirectory = 'my_books/files';
+  static const String myCoversDirectory = 'my_books/covers';
   static const String partialSuffix = '.part';
   static const String versionQueryKey = 'v';
 

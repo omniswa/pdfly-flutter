@@ -17,7 +17,31 @@ abstract final class AppStrings {
   static const String sortTitle = 'Title';
   static const String sortAuthor = 'Author';
   static const String sortLastRead = 'Last read';
-  static const String myBooks = "My Books";
+  static const String myBooks = 'My Books';
+
+  static const String searchMyBooksHint = 'Search title';
+  static const String importPdf = 'Import PDF';
+  static const String emptyMyBooks = 'Import your own PDFs to read them here.';
+  static const String rename = 'Rename';
+  static const String save = 'Save';
+  static const String removeFromMyBooks = 'Remove from My Books';
+  static const String removeMyBookTitle = 'Remove book?';
+  static const String fileMissing = 'That file is gone, so it was removed.';
+  static const String untitled = 'Untitled';
+  static const String errorPassword = 'This PDF is password-protected.';
+
+  static String removeMyBookBody(String title) =>
+      'The imported copy of "$title" and its reading progress are deleted. '
+      'The original file on your device is not touched.';
+  static String importing(int current, int total) =>
+      'Importing $current of $total';
+  static String myBookLabel(String title, String added) =>
+      '$title. Added $added';
+  static String importedCount(int count) => '$count imported';
+  static String duplicateCount(int count) => '$count already in My Books';
+  static String invalidCount(int count) => '$count not a valid PDF';
+  static String protectedCount(int count) => '$count password-protected';
+  static String failedCount(int count) => '$count could not be saved';
 
   static const String badgeNotDownloaded = 'Not downloaded';
   static const String badgeDownloading = 'Downloading';

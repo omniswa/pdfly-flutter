@@ -27,6 +27,10 @@ final class InvalidDocumentException extends AppException {
   const InvalidDocumentException([super.cause]);
 }
 
+final class PasswordProtectedException extends AppException {
+  const PasswordProtectedException([super.cause]);
+}
+
 final class CancelledException extends AppException {
   const CancelledException();
 }

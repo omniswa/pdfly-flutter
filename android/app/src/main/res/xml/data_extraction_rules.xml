@@ -2,8 +2,12 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="app_flutter/books/" />
+        <exclude domain="root" path="app_flutter/my_books/" />
+        <exclude domain="database" path="my_books.db" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="root" path="app_flutter/books/" />
+        <exclude domain="root" path="app_flutter/my_books/" />
+        <exclude domain="database" path="my_books.db" />
     </device-transfer>
 </data-extraction-rules>

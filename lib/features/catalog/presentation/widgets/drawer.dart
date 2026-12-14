@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
 import '../../../../core/error/error_messages.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../my_books/presentation/screens/my_books_screen.dart';
 import '../providers/catalog_controller.dart';
 import '../providers/catalog_view_providers.dart';
 import '../providers/download_controller.dart';
@@ -62,7 +64,15 @@ class CatalogDrawer extends ConsumerWidget {
               ListTile(
                 leading: const Icon(Icons.shelves),
                 title: const Text(AppStrings.myBooks),
-                onTap: () => {},
+                onTap: () {
+                  Navigator.of(context)
+                    ..pop()
+                    ..push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MyBooksScreen(),
+                      ),
+                    );
+                },
                 trailing: const Icon(Icons.chevron_right_outlined),
               ),
               const Divider(),
@@ -74,7 +84,7 @@ class CatalogDrawer extends ConsumerWidget {
                     skipLoadingOnReload: true,
                     data: (s) => AppStrings.storageSummary(
                       s.count,
-                      _formatBytes(s.bytes),
+                      formatBytes(s.bytes),
                     ),
                     loading: () => '…',
                     error: (_, _) => AppStrings.errorStorage,
@@ -128,8 +138,4 @@ class CatalogDrawer extends ConsumerWidget {
     }
     if (context.mounted) Navigator.pop(context);
   }
-
-  static String _formatBytes(int bytes) => bytes < 1024 * 1024
-      ? '${(bytes / 1024).round()} KB'
-      : '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }

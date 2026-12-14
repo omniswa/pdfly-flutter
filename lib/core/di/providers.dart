@@ -12,6 +12,12 @@ import '../../features/catalog/data/repositories/cover_repository_impl.dart';
 import '../../features/catalog/domain/repositories/book_file_repository.dart';
 import '../../features/catalog/domain/repositories/catalog_repository.dart';
 import '../../features/catalog/domain/repositories/cover_repository.dart';
+import '../../features/my_books/data/datasources/my_books_local_data_source.dart';
+import '../../features/my_books/data/repositories/my_books_repository_impl.dart';
+import '../../features/my_books/data/services/file_picker_pdf_picker.dart';
+import '../../features/my_books/data/services/pdfrx_inspector.dart';
+import '../../features/my_books/domain/repositories/my_books_repository.dart';
+import '../../features/my_books/domain/services/pdf_services.dart';
 import '../../features/reader/data/repositories/reader_repositories_impl.dart';
 import '../../features/reader/domain/repositories/reader_repositories.dart';
 import '../network/http_downloader.dart';
@@ -71,4 +77,28 @@ final coverRepositoryProvider = Provider<CoverRepository>(
     ref.watch(httpDownloaderProvider),
     ref.watch(coverStoreProvider),
   ),
+);
+
+final myBooksDatabaseProvider = Provider<Database>(
+  (ref) => throw UnimplementedError(),
+);
+
+final pdfPickerProvider = Provider<PdfPicker>(
+  (ref) => const FilePickerPdfPicker(),
+);
+
+final pdfInspectorProvider = Provider<PdfInspector>(
+  (ref) => const PdfrxInspector(),
+);
+
+final myBooksRepositoryProvider = Provider<MyBooksRepository>(
+  (ref) => MyBooksRepositoryImpl(
+    MyBooksLocalDataSource(ref.watch(myBooksDatabaseProvider)),
+    ref.watch(fileStoreProvider),
+    ref.watch(pdfInspectorProvider),
+  ),
+);
+
+final myReadingStateRepositoryProvider = Provider<ReadingStateRepository>(
+  (ref) => SqliteReadingStateRepository(ref.watch(myBooksDatabaseProvider)),
 );

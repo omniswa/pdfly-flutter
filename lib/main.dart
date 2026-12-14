@@ -29,6 +29,7 @@ Future<void> main() async {
 
   try {
     final database = await AppDatabase.open();
+    final myBooksDatabase = await AppDatabase.openMyBooks();
     final documents = FileStore(
       (await getApplicationDocumentsDirectory()).path,
     );
@@ -38,6 +39,7 @@ Future<void> main() async {
         retry: (retryCount, error) => null,
         overrides: [
           databaseProvider.overrideWithValue(database),
+          myBooksDatabaseProvider.overrideWithValue(myBooksDatabase),
           fileStoreProvider.overrideWithValue(documents),
           coverStoreProvider.overrideWithValue(cache),
         ],

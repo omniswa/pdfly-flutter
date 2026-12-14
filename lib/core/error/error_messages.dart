@@ -7,5 +7,6 @@ String describeError(Object error) => switch (error) {
       DataFormatException() => AppStrings.errorFormat,
       StorageException() => AppStrings.errorStorage,
       InvalidDocumentException() => AppStrings.errorInvalidDocument,
+      PasswordProtectedException() => AppStrings.errorPassword,
       _ => AppStrings.errorUnknown,
     };

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
     <exclude domain="root" path="app_flutter/books/" />
+    <exclude domain="root" path="app_flutter/my_books/" />
+    <exclude domain="database" path="my_books.db" />
 </full-backup-content>
