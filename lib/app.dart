@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'core/constants/app_strings.dart';
 import 'core/theme/app_theme.dart';
 import 'features/catalog/presentation/screens/catalog_screen.dart';
+import 'features/reading_stats/reading_stats.dart';
 
 class PdflyApp extends StatelessWidget {
   const PdflyApp({super.key});
@@ -13,6 +14,6 @@ class PdflyApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
         darkTheme: AppTheme.dark,
-        home: const CatalogScreen(),
+        home: const GoalCelebrationHost(child: CatalogScreen()),
       );
 }

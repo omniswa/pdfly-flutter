@@ -12,6 +12,7 @@ import 'core/storage/file_store.dart';
 import 'core/theme/app_theme.dart';
 import 'data/local/app_database.dart';
 import 'data/local/storage_janitor.dart';
+import 'features/reading_stats/reading_stats.dart';
 
 void _report(Object error, StackTrace stackTrace) {
   FlutterError.reportError(
@@ -42,6 +43,7 @@ Future<void> main() async {
           myBooksDatabaseProvider.overrideWithValue(myBooksDatabase),
           fileStoreProvider.overrideWithValue(documents),
           coverStoreProvider.overrideWithValue(cache),
+          ...readingStatsOverrides,
         ],
         child: const PdflyApp(),
       ),

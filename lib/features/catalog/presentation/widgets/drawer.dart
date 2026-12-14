@@ -5,6 +5,7 @@ import '../../../../core/constants/app_strings.dart';
 import '../../../../core/error/error_messages.dart';
 import '../../../../core/utils/formatters.dart';
 import '../../../my_books/presentation/screens/my_books_screen.dart';
+import '../../../reading_stats/reading_stats.dart';
 import '../providers/catalog_controller.dart';
 import '../providers/catalog_view_providers.dart';
 import '../providers/download_controller.dart';
@@ -76,6 +77,7 @@ class CatalogDrawer extends ConsumerWidget {
                 trailing: const Icon(Icons.chevron_right_outlined),
               ),
               const Divider(),
+              const ReadingStatsDrawerTile(),
               ListTile(
                 leading: const Icon(Icons.storage_outlined),
                 title: const Text(AppStrings.storageTitle),
@@ -105,21 +107,40 @@ class CatalogDrawer extends ConsumerWidget {
   }
 
   Future<void> _removeAll(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showModalBottomSheet<bool>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text(AppStrings.removeAllTitle),
-        content: const Text(AppStrings.removeAllBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialog, false),
-            child: const Text(AppStrings.cancel),
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppStrings.removeAllTitle,
+                style: Theme.of(sheet).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              const Text(AppStrings.removeAllBody),
+              const SizedBox(height: 24),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(sheet, false),
+                    child: const Text(AppStrings.cancel),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(sheet, true),
+                    child: const Text(AppStrings.remove),
+                  ),
+                ],
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialog, true),
-            child: const Text(AppStrings.remove),
-          ),
-        ],
+        ),
       ),
     );
     if (confirmed != true || !context.mounted) return;

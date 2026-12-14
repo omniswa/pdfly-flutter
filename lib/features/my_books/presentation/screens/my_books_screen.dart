@@ -74,6 +74,8 @@ class _MyBooksScreenState extends ConsumerState<MyBooksScreen> {
           MaterialPageRoute<bool>(
             builder: (_) => ReaderScreen(
               bookId: book.id,
+              activityKey:
+                  'mine:${book.id}:${book.addedAt.millisecondsSinceEpoch}',
               title: book.title,
               filePath: book.filePath,
               readingStates: readingStates,

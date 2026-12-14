@@ -50,7 +50,7 @@ abstract final class AppStrings {
 
   static const String offlineBanner = 'Offline, showing your saved library.';
   static const String emptyCatalog = 'The library is empty.';
-  static const String noMatches = 'No books match your search.';
+  static const String noMatches = 'No books found.';
   static const String retry = 'Retry';
 
   static const String errorNetwork =
@@ -86,11 +86,11 @@ abstract final class AppStrings {
   static String downloading(double fraction) =>
       'Downloading… ${percent(fraction)}';
 
-  static const String storageTitle = 'Storage';
+  static const String storageTitle = 'Storage Used';
   static const String removeAllDownloads = 'Remove downloads';
   static const String removeAllTitle = 'Remove downloads?';
   static const String removeAllBody =
-      'Downloaded books are deleted. Your reading progress is kept.';
+      'Downloaded books will be removed, but your reading progress will be preserved.';
 
   static String storageSummary(int count, String size) => count == 0
       ? 'No downloaded books'

@@ -14,7 +14,6 @@ abstract final class AppTheme {
   static final ThemeData dark = _build(Brightness.dark, _ink);
 
   static const Color readerCanvasNight = Color(0xFF0E0E0E);
-  static const Color nightPageTint = Color(0xFFE6E6E6);
 
   static ThemeData _build(Brightness brightness, Color surface) {
     final scheme = ColorScheme.fromSeed(

@@ -14,9 +14,11 @@ import '../../../../core/theme/app_theme.dart';
 import '../../domain/entities/reader_preferences.dart';
 import '../../domain/entities/reading_state.dart';
 import '../../domain/repositories/reader_repositories.dart';
+import '../../domain/services/reading_activity_listener.dart';
 import '../controllers/reading_session.dart';
 import '../controllers/viewport_mapper.dart';
 import '../providers/preferences_controller.dart';
+import '../providers/reading_activity_provider.dart';
 import '../widgets/reader_bars.dart';
 import '../widgets/toc_sheet.dart';
 
@@ -24,6 +26,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({
     super.key,
     required this.bookId,
+    required this.activityKey,
     required this.title,
     required this.filePath,
     required this.readingStates,
@@ -33,6 +36,9 @@ class ReaderScreen extends ConsumerStatefulWidget {
   });
 
   final int bookId;
+
+  /// Identifies this book across libraries for activity listeners.
+  final String activityKey;
   final String title;
   final String filePath;
 
@@ -63,6 +69,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
 
   ReadingPosition? _initialPosition;
   ReadingPosition? _position;
+  double _initialProgress = 0;
+  ReadingActivitySession? _activity;
   bool _viewerReady = false;
 
   bool _restoring = true;
@@ -91,7 +99,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         _captureTimer = null;
         _capture();
         unawaited(_session.flush());
+        _activity?.pause();
       },
+      onResume: () => _activity?.resume(),
     );
     _controller.addListener(_scheduleCapture);
     WidgetsBinding.instance.addObserver(this);
@@ -104,6 +114,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     _controller.removeListener(_scheduleCapture);
     _lifecycle.dispose();
     unawaited(_session.close());
+    _activity?.close();
     _status.dispose();
     _chrome.dispose();
     _outline.dispose();
@@ -128,6 +139,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     try {
       final state = await widget.readingStates.find(widget.bookId);
       _initialPosition = state?.position;
+      _initialProgress = state?.progress ?? 0;
       return state;
     } on Exception catch (error, stackTrace) {
       FlutterError.reportError(
@@ -165,6 +177,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
         progress: snapshot.progress,
         lastReadAt: DateTime.now(),
       ),
+    );
+    _activity?.pageShown(
+      page: snapshot.position.page,
+      progress: snapshot.progress,
     );
     _publish(
       PageStatus(
@@ -205,6 +221,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     PdfViewerController controller,
   ) async {
     _viewerReady = true;
+    _activity ??= ref
+        .read(readingActivityListenerProvider)
+        .open(
+          bookKey: widget.activityKey,
+          title: widget.title,
+          initialProgress: _initialProgress,
+        );
     _lastViewSize = View.of(context).physicalSize;
     final saved = _initialPosition;
     unawaited(
@@ -371,7 +394,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     final night = preferences.theme == ReadingTheme.night;
     return PdfViewerParams(
       zoomStepsDelegateProvider: const PdfViewerZoomStepsDelegateProviderSmart(
-        zoomStep: 1.24,
+        zoomStep: 1.4,
       ),
       backgroundColor: night
           ? AppTheme.readerCanvasNight
@@ -391,12 +414,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
       paging: paged ? const PdfPaging() : null,
       pageAnchor: paged ? PdfPageAnchor.center : PdfPageAnchor.top,
       pageDropShadow: null,
-      pageImageColorFilter: night
-          ? const ui.ColorFilter.mode(
-              AppTheme.nightPageTint,
-              ui.BlendMode.difference,
-            )
-          : null,
+      darkMode: night ? const PdfDarkModeSettings() : null,
       textSelectionParams: const PdfTextSelectionParams(enabled: false),
       onViewerReady: _onViewerReady,
       onPageChanged: (_) => _scheduleCapture(),
@@ -439,12 +457,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
               body: Stack(
                 children: [
                   Positioned.fill(
-                    child: PdfViewer.file(
-                      widget.filePath,
-                      controller: _controller,
-                      useProgressiveLoading: false,
-                      initialPageNumber: saved.data?.position.page ?? 1,
-                      params: _paramsFor(preferences),
+                    child: Listener(
+                      onPointerDown: (_) => _activity?.interaction(),
+                      child: PdfViewer.file(
+                        widget.filePath,
+                        controller: _controller,
+                        useProgressiveLoading: false,
+                        initialPageNumber: saved.data?.position.page ?? 1,
+                        params: _paramsFor(preferences),
+                      ),
                     ),
                   ),
                   ValueListenableBuilder<bool>(

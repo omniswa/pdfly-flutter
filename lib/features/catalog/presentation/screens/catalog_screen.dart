@@ -75,6 +75,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
       MaterialPageRoute<bool>(
         builder: (_) => ReaderScreen(
           bookId: id,
+          activityKey: 'catalog:$id',
           title: item.book.title,
           filePath: filePath,
           readingStates: readingStates,
