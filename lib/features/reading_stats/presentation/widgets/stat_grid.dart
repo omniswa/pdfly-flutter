@@ -35,7 +35,7 @@ class StatGrid extends StatelessWidget {
           icon: Icons.local_fire_department_outlined,
           label: StatsStrings.streak,
           value: StatsStrings.days(summary.currentStreak),
-          detail: StatsStrings.bestStreak(summary.bestStreak, range),
+          detail: StatsStrings.bestStreak(summary.bestStreak),
         ),
       ),
     ],

@@ -205,15 +205,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
   Future<void> _afterLayout(Future<void> Function() apply) async {
     final generation = ++_restoreGeneration;
     _restoring = true;
-    await WidgetsBinding.instance.endOfFrame;
-    await Future<void>.delayed(ReaderConfig.relayoutSettle);
-    if (!mounted || generation != _restoreGeneration || !_controller.isReady) {
-      return;
+    try {
+      await WidgetsBinding.instance.endOfFrame;
+      await Future<void>.delayed(ReaderConfig.relayoutSettle);
+      if (!mounted ||
+          generation != _restoreGeneration ||
+          !_controller.isReady) {
+        return;
+      }
+      await apply();
+    } catch (e, s) {
+      FlutterError.reportError(FlutterErrorDetails(exception: e, stack: s));
+    } finally {
+      if (mounted && generation == _restoreGeneration) {
+        _restoring = false;
+        _capture();
+      }
     }
-    await apply();
-    if (!mounted || generation != _restoreGeneration) return;
-    _restoring = false;
-    _capture();
   }
 
   Future<void> _onViewerReady(

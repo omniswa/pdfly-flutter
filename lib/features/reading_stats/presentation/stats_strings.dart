@@ -53,7 +53,7 @@ abstract final class StatsStrings {
 
   static String days(int count) => '$count ${count == 1 ? 'day' : 'days'}';
 
-  static String bestStreak(int count, StatsRange r) =>
+  static String bestStreak(int count) =>
       'Best: ${days(count)}'; // this ${range(r).toLowerCase()} (add if needed)
 
   static String goalReached(String name) => 'Goal reached: $name';
