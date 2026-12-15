@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../../core/constants/app_config.dart';
 import '../../core/storage/file_store.dart';
+import 'cover_file_name.dart';
 import 'db_schema.dart';
 
 class StorageJanitor {
@@ -16,11 +17,7 @@ class StorageJanitor {
   final FileStore _cache;
 
   Future<void> sweep() async {
-    for (final task in [
-      _reconcileBooks,
-      _sweepCoverTemps,
-      _removeLegacyCovers,
-    ]) {
+    for (final task in [_reconcileBooks, _sweepCovers, _removeLegacyCovers]) {
       try {
         await task();
       } on Exception catch (error, stackTrace) {
@@ -57,11 +54,14 @@ class StorageJanitor {
 
     final directory = _documents.directory(AppConfig.booksDirectory);
     if (!await directory.exists()) return;
-    await for (final entity in directory.list()) {
+    final entries = await directory.list().toList();
+    for (final entity in entries) {
       if (entity is! File || referenced.contains(p.normalize(entity.path))) {
         continue;
       }
-      if (await _isResumable(entity)) continue;
+      // A download may have finished after the query above, or be about to
+      // be recorded. Leave anything touched recently for the next launch.
+      if (await _isResumable(entity) || await _isRecent(entity)) continue;
       await _deleteQuietly(entity);
     }
   }
@@ -80,13 +80,46 @@ class StorageJanitor {
     }
   }
 
-  Future<void> _sweepCoverTemps() async {
+  /// True if the file changed within [AppConfig.orphanGrace], or if its age
+  /// cannot be read (keeping it is the safe answer).
+  Future<bool> _isRecent(File file) async {
+    try {
+      final age = DateTime.now().difference(await file.lastModified());
+      return age < AppConfig.orphanGrace;
+    } on FileSystemException {
+      return true;
+    }
+  }
+
+  /// Removes cover files no catalog row refers to (old versions, removed
+  /// books) and stale temp files.
+  Future<void> _sweepCovers() async {
     final directory = _cache.directory(AppConfig.coversDirectory);
     if (!await directory.exists()) return;
-    await for (final entity in directory.list()) {
-      if (entity is File && entity.path.endsWith(AppConfig.partialSuffix)) {
-        await _deleteQuietly(entity);
-      }
+
+    final rows = await _db.query(
+      DbSchema.books,
+      columns: [DbSchema.id, DbSchema.bookVersion, DbSchema.cover],
+    );
+    final keep = {
+      for (final row in rows)
+        coverFileName(
+          id: row[DbSchema.id]! as int,
+          version: row[DbSchema.bookVersion]! as int,
+          coverPath: row[DbSchema.cover]! as String,
+        ),
+    };
+
+    final entries = await directory.list().toList();
+    for (final entity in entries) {
+      if (entity is! File) continue;
+      final name = p.basename(entity.path);
+      final isTemp = name.endsWith(AppConfig.partialSuffix);
+      if (!isTemp && keep.contains(name)) continue;
+      // Covers prefetched during this launch are not in `keep` yet, and
+      // in-flight temp files must not be pulled out from under a download.
+      if (await _isRecent(entity)) continue;
+      await _deleteQuietly(entity);
     }
   }
 

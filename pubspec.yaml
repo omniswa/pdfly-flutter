@@ -1,7 +1,7 @@
 name: pdfly
 description: "A new Flutter project."
 publish_to: 'none'
-version: 0.1.0+1
+version: 1.0.0+1
 
 environment:
   sdk: ^3.14.0
@@ -17,6 +17,8 @@ dependencies:
   path_provider: ^2.1.6
   pdfrx: ^3.7.0
   sqflite: ^2.4.7
+  flutter_native_splash: ^2.4.6
+  flutter_launcher_icons: ^0.14.4
 
 dev_dependencies:
   flutter_test:
@@ -25,3 +27,21 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+
+flutter_launcher_icons:
+  android: true
+  image_path: "assets/icon/app_icon.png"
+  min_sdk_android: 21
+
+flutter_native_splash:
+  color: "#121212"
+  image: assets/icon/app_icon.png
+
+  android: true
+  ios: true
+  web: false
+
+  android_12:
+    color: "#121212"
+    image: assets/icon/app_icon.png
+    icon_background_color: "#121212"

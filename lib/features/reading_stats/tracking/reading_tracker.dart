@@ -18,6 +18,7 @@ class ReadingTracker implements ReadingActivityListener {
   static const Duration dwell = Duration(seconds: 3);
 
   static const Duration _tickInterval = Duration(seconds: 5);
+  static const Duration _saveInterval = Duration(seconds: 30);
 
   final StatsRepository _repository;
   final void Function() onChanged;
@@ -46,10 +47,20 @@ class ReadingTracker implements ReadingActivityListener {
     );
   }
 
+  int _queued = 0;
+
   void _enqueue(Future<void> Function() write) {
+    _queued++;
     _writes = _writes.then((_) async {
       try {
         await write();
+      } on Exception catch (error, stackTrace) {
+        onError(error, stackTrace);
+      } finally {
+        _queued--;
+      }
+      if (_queued > 0) return;
+      try {
         await evaluateGoals(_repository, clock());
         onChanged();
       } on Exception catch (error, stackTrace) {
@@ -151,7 +162,8 @@ class TrackedSession implements ReadingActivitySession {
     if (elapsed <= Duration.zero) return;
 
     _unsaved += elapsed;
-    if (_unsaved >= const Duration(seconds: 5) || day != Calendar.dayOf(now)) {
+    if (_unsaved >= ReadingTracker._saveInterval ||
+        day != Calendar.dayOf(now)) {
       _saveTime(day);
     }
 

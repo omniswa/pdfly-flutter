@@ -1,6 +1,6 @@
 import 'dart:collection';
 
-import 'package:path/path.dart' as p;
+import 'package:pdfly/data/local/cover_file_name.dart';
 
 import '../../../../core/constants/app_config.dart';
 import '../../../../core/error/app_exception.dart';
@@ -19,7 +19,11 @@ class CoverRepositoryImpl implements CoverRepository {
 
   @override
   Future<String> cover(Book book) {
-    final name = '${book.id}_v${book.version}_${p.basename(book.coverPath)}';
+    final name = coverFileName(
+      id: book.id,
+      version: book.version,
+      coverPath: book.coverPath,
+    );
     return _inFlight[name] ??= _load(book, name).whenComplete(() {
       _inFlight.remove(name);
     });

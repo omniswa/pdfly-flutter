@@ -13,7 +13,7 @@ class MethodChannelIncomingPdfSource implements IncomingPdfSource {
   }
 
   static const MethodChannel _channel = MethodChannel(
-    'io.github.omniswa.pdfly/incoming',
+    'com.archive.pdfly/incoming',
   );
 
   final StreamController<List<PickedPdf>> _controller =

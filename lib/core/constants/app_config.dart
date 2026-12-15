@@ -15,6 +15,7 @@ abstract final class AppConfig {
 
   static const String etagSuffix = '.etag';
   static const Duration partialMaxAge = Duration(days: 7);
+  static const Duration orphanGrace = Duration(minutes: 10);
 }
 
 abstract final class ReaderConfig {
