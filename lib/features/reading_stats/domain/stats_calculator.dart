@@ -4,7 +4,6 @@ import 'calendar.dart';
 import 'stats_models.dart';
 
 abstract final class StatsCalculator {
-  /// Reading this long, or reading one page, makes a day count.
   static const int _streakSeconds = 60;
 
   static StatsSummary summarize(
@@ -31,7 +30,6 @@ abstract final class StatsCalculator {
     );
   }
 
-  /// Days that had reading, or on which a goal was reached.
   static Set<int> activeDays(StatsSnapshot snapshot) => {
     for (final day in snapshot.activity)
       if (day.pages > 0 || day.seconds >= _streakSeconds) day.day,
@@ -39,7 +37,6 @@ abstract final class StatsCalculator {
   };
 
   static int currentStreak(Set<int> active, int today) {
-    // A day that is not over yet cannot break the streak.
     var day = active.contains(today) ? today : Calendar.shift(today, -1);
     var length = 0;
     while (active.contains(day)) {

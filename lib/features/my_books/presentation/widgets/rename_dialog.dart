@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
 
-/// Pops with the new title, or `null` when cancelled.
 class RenameDialog extends StatefulWidget {
   const RenameDialog({super.key, required this.initialTitle});
 
@@ -13,12 +12,12 @@ class RenameDialog extends StatefulWidget {
 }
 
 class _RenameDialogState extends State<RenameDialog> {
-  late final TextEditingController _title = TextEditingController(
-    text: widget.initialTitle,
-  )..selection = TextSelection(
-    baseOffset: 0,
-    extentOffset: widget.initialTitle.length,
-  );
+  late final TextEditingController _title =
+      TextEditingController(text: widget.initialTitle)
+        ..selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: widget.initialTitle.length,
+        );
 
   @override
   void dispose() {

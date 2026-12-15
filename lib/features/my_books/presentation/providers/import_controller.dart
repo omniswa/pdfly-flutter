@@ -47,7 +47,6 @@ class ImportController extends Notifier<ImportProgress?> {
     }
   }
 
-  /// For files handed in by other apps ("Open with", share).
   Future<ImportBatch> importIncoming(List<PickedPdf> files) =>
       _serialized(() async {
         state = const ImportProgress();

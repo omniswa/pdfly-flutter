@@ -53,8 +53,19 @@ class MyBooksRepositoryImpl implements MyBooksRepository {
       ),
   ];
 
+  Future<void> _gate = Future<void>.value();
+
+  Future<T> _exclusive<T>(Future<T> Function() action) {
+    final run = _gate.then((_) => action());
+    _gate = run.then<void>((_) {}, onError: (_) {});
+    return run;
+  }
+
   @override
-  Future<ImportResult> importPdf(PickedPdf source) async {
+  Future<ImportResult> importPdf(PickedPdf source) =>
+      _exclusive(() => _importPdf(source));
+
+  Future<ImportResult> _importPdf(PickedPdf source) async {
     final addedAt = DateTime.now();
     final stem = '${addedAt.microsecondsSinceEpoch}_${_sequence++}';
     final fileName = '$stem.pdf';
@@ -126,16 +137,16 @@ class MyBooksRepositoryImpl implements MyBooksRepository {
   }
 
   @override
-  Future<void> delete(int id) async {
+  Future<void> delete(int id) => _exclusive(() async {
     final record = await _local.find(id);
     if (record == null) return;
     await _local.delete(id);
     await _deleteQuietly(_pdf(record.fileName));
     if (record.coverName case final name?) await _deleteQuietly(_cover(name));
-  }
+  });
 
   @override
-  Future<void> reconcile() async {
+  Future<void> reconcile() => _exclusive(() async {
     final files = <String>{};
     final covers = <String>{};
     for (final record in await _local.readAll()) {
@@ -148,7 +159,7 @@ class MyBooksRepositoryImpl implements MyBooksRepository {
     }
     await _sweep(AppConfig.myBooksDirectory, keep: files);
     await _sweep(AppConfig.myCoversDirectory, keep: covers);
-  }
+  });
 
   @visibleForTesting
   static String titleFromFileName(String fileName) {

@@ -1,7 +1,3 @@
-/// Calendar maths on local days, stored as `yyyymmdd` integers.
-///
-/// Days are stepped with the [DateTime] constructor, not by adding 24 hours,
-/// so daylight-saving changes cannot skip or repeat a day.
 abstract final class Calendar {
   static int dayOf(DateTime time) =>
       time.year * 10000 + time.month * 100 + time.day;
@@ -14,7 +10,6 @@ abstract final class Calendar {
     return dayOf(DateTime(date.year, date.month, date.day + days));
   }
 
-  /// Weeks start on Monday.
   static int startOfWeek(DateTime now) =>
       shift(dayOf(now), DateTime.monday - now.weekday);
 

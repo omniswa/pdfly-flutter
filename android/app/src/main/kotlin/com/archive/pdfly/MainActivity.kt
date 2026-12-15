@@ -108,7 +108,7 @@ class MainActivity : FlutterActivity() {
         else intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM)) ?: emptyList()
 
     companion object {
-        private const val CHANNEL = "io.github.omniswa.pdfly/incoming"
+        private const val CHANNEL = "com.archive.pdfly/incoming"
         private const val DIR = "incoming"
     }
 }

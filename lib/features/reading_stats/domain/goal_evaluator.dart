@@ -3,7 +3,6 @@ import 'stats_calculator.dart';
 import 'stats_models.dart';
 import 'stats_repository.dart';
 
-/// Writes the completion flag for every goal reached in its current period.
 Future<void> evaluateGoals(StatsRepository repository, DateTime now) async {
   final snapshot = await repository.load();
   for (final goal in snapshot.goals) {

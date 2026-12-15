@@ -13,7 +13,7 @@ class ReadingTracker implements ReadingActivityListener {
     this.clock = DateTime.now,
   });
 
-  static const Duration idleLimit = Duration(minutes: 5);
+  static const Duration idleLimit = Duration(minutes: 10);
 
   static const Duration dwell = Duration(seconds: 3);
 

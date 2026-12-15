@@ -36,19 +36,14 @@ class ReaderScreen extends ConsumerStatefulWidget {
   });
 
   final int bookId;
-
-  /// Identifies this book across libraries for activity listeners.
   final String activityKey;
   final String title;
   final String filePath;
 
-  /// Where progress is kept. Each library has its own store.
   final ReadingStateRepository readingStates;
 
-  /// Called after the final progress save.
   final Future<void> Function() onClosed;
 
-  /// Removes a file that cannot be opened.
   final Future<void> Function() onDiscard;
   final String discardLabel;
 

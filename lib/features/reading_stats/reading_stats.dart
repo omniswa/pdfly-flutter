@@ -1,6 +1,5 @@
 /// Everything the rest of the app uses from the Reading Stats feature.
-///
-/// To remove it: delete this folder and its tests, then undo the one use of
+/// To remove it: delete this folder, then undo the one use of
 /// each export below (main.dart, app.dart, the catalog drawer). The reader's
 /// activity hook does nothing without an override and can stay.
 library;

@@ -5,7 +5,6 @@ enum StatsRange {
   month,
   year;
 
-  /// First day of the current calendar week, month or year.
   int startDay(DateTime now) => switch (this) {
     week => Calendar.startOfWeek(now),
     month => Calendar.startOfMonth(now),
@@ -27,7 +26,6 @@ enum GoalPeriod {
   };
 }
 
-/// There is at most one goal per metric and period.
 class ReadingGoal {
   const ReadingGoal({
     required this.metric,
@@ -40,7 +38,6 @@ class ReadingGoal {
   final int target;
 }
 
-/// Written once when a goal is first reached in a period.
 class GoalCompletion {
   const GoalCompletion({
     required this.metric,
@@ -90,8 +87,6 @@ class StatsSnapshot {
   });
 
   final List<DailyActivity> activity;
-
-  /// Newest first.
   final List<CompletedBook> books;
   final List<ReadingGoal> goals;
   final List<GoalCompletion> completions;
@@ -111,11 +106,7 @@ class StatsSummary {
   final int booksCompleted;
   final int pagesRead;
   final Duration readingTime;
-
-  /// Consecutive days up to today (or yesterday, if today is still open).
   final int currentStreak;
-
-  /// Longest run of days inside the selected range.
   final int bestStreak;
 }
 
@@ -127,11 +118,7 @@ class GoalProgress {
   });
 
   final ReadingGoal goal;
-
-  /// Not capped at the target.
   final int current;
-
-  /// Stays true for the rest of the period, even if the target is raised.
   final bool completed;
 
   double get fraction =>

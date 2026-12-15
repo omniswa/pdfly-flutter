@@ -59,8 +59,6 @@ class StorageJanitor {
       if (entity is! File || referenced.contains(p.normalize(entity.path))) {
         continue;
       }
-      // A download may have finished after the query above, or be about to
-      // be recorded. Leave anything touched recently for the next launch.
       if (await _isResumable(entity) || await _isRecent(entity)) continue;
       await _deleteQuietly(entity);
     }
@@ -80,8 +78,6 @@ class StorageJanitor {
     }
   }
 
-  /// True if the file changed within [AppConfig.orphanGrace], or if its age
-  /// cannot be read (keeping it is the safe answer).
   Future<bool> _isRecent(File file) async {
     try {
       final age = DateTime.now().difference(await file.lastModified());
@@ -91,8 +87,6 @@ class StorageJanitor {
     }
   }
 
-  /// Removes cover files no catalog row refers to (old versions, removed
-  /// books) and stale temp files.
   Future<void> _sweepCovers() async {
     final directory = _cache.directory(AppConfig.coversDirectory);
     if (!await directory.exists()) return;
@@ -116,8 +110,6 @@ class StorageJanitor {
       final name = p.basename(entity.path);
       final isTemp = name.endsWith(AppConfig.partialSuffix);
       if (!isTemp && keep.contains(name)) continue;
-      // Covers prefetched during this launch are not in `keep` yet, and
-      // in-flight temp files must not be pulled out from under a download.
       if (await _isRecent(entity)) continue;
       await _deleteQuietly(entity);
     }

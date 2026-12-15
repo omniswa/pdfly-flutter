@@ -14,7 +14,6 @@ import '../providers/import_controller.dart';
 import '../providers/my_books_controller.dart';
 import '../screens/my_books_screen.dart';
 
-/// Imports PDFs that other apps open or share with PDFly, then shows them.
 class IncomingPdfHost extends ConsumerStatefulWidget {
   const IncomingPdfHost({super.key, required this.child});
 
@@ -66,7 +65,6 @@ class _IncomingPdfHostState extends ConsumerState<IncomingPdfHost> {
 
   Future<void> _present(ImportBatch batch) async {
     final ids = batch.bookIds;
-    // Popping routes while a download sheet is up would unbalance its pop.
     final downloading = ref.read(downloadControllerProvider) != null;
     if (ids.isEmpty || downloading) {
       _show(describeImport(batch.summary));

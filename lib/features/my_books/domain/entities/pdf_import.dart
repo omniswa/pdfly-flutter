@@ -14,7 +14,6 @@ class ImportResult {
 
   final ImportOutcome outcome;
 
-  /// Set for `imported` and `duplicate`, so callers can open the book.
   final int? bookId;
 }
 

@@ -35,7 +35,7 @@ class MethodChannelIncomingPdfSource implements IncomingPdfSource {
     try {
       return _parse(await _channel.invokeMethod<List<Object?>>('takeInitial'));
     } on MissingPluginException {
-      return const []; // Not on Android.
+      return const [];
     } on PlatformException catch (error, stackTrace) {
       FlutterError.reportError(
         FlutterErrorDetails(exception: error, stack: stackTrace),

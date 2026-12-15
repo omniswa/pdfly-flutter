@@ -13,12 +13,9 @@ abstract interface class PdfInspector {
 }
 
 abstract interface class IncomingPdfSource {
-  /// Files that launched the app, if any. Hands them over once.
   Future<List<PickedPdf>> takeInitial();
 
-  /// Files delivered while the app is already running.
   Stream<List<PickedPdf>> get onNew;
 
-  /// Deletes the temporary copies once they have been imported.
   Future<void> release(Iterable<PickedPdf> files);
 }

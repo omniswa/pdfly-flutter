@@ -5,8 +5,6 @@ import '../../../data/local/db_guard.dart';
 import '../domain/stats_models.dart';
 import '../domain/stats_repository.dart';
 
-/// Stats live in their own database file, so the app's schemas are untouched
-/// and removing the feature leaves nothing to migrate.
 class SqliteStatsRepository implements StatsRepository {
   SqliteStatsRepository();
 
@@ -80,7 +78,7 @@ class SqliteStatsRepository implements StatsRepository {
         },
       );
     } on Object {
-      _opening = null; // Let the next call try again.
+      _opening = null;
       rethrow;
     }
   }
@@ -149,7 +147,6 @@ class SqliteStatsRepository implements StatsRepository {
     );
   });
 
-  // Insert-then-update rather than UPSERT, which older Android SQLite lacks.
   @override
   Future<void> addReadingTime(int day, String bookKey, int seconds) => _run(
     (db) => db.transaction((txn) async {
