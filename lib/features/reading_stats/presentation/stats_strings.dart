@@ -17,8 +17,6 @@ abstract final class StatsStrings {
   static const String completed = 'Completed';
   static const String history = 'Completed books';
   static const String noHistory = 'Books you finish will appear here.';
-  static const String noActivity =
-      'Stats are counted from now on. Open a book to start.';
   static const String removeFromHistory = 'Remove from history';
   static const String removeBody =
       'It no longer counts in your stats. The book itself is not touched.';

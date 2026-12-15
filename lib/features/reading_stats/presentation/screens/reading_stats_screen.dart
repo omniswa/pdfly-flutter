@@ -88,10 +88,6 @@ class _StatsBody extends ConsumerWidget {
                     .select(selection.single),
               ),
               const SizedBox(height: 16),
-              if (!snapshot.hasHistory) ...[
-                Text(StatsStrings.noActivity, style: text.bodyMedium),
-                const SizedBox(height: 12),
-              ],
               StatGrid(summary: summary, range: range),
               const SizedBox(height: 24),
               Row(
@@ -114,6 +110,8 @@ class _StatsBody extends ConsumerWidget {
                   progress: StatsCalculator.progress(snapshot, goal, now),
                   onEdit: () => _editGoal(context, ref, goal),
                 ),
+              const SizedBox(height: 24),
+              const Divider(),
               const SizedBox(height: 24),
               Text(StatsStrings.history, style: text.titleMedium),
               const SizedBox(height: 8),
