@@ -11,6 +11,7 @@ abstract final class AppStrings {
   static const String filterAll = 'All';
   static const String filterDownloaded = 'Downloaded';
   static const String filterReading = 'Reading';
+  static const String filterFinished = 'Finished';
   static const String filterUpdates = 'Updates';
   static const String sortNewest = 'Newest';
   static const String sortOldest = 'Oldest';

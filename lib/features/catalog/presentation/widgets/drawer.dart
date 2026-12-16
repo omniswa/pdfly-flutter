@@ -30,17 +30,18 @@ class CatalogDrawer extends ConsumerWidget {
             padding: EdgeInsets.zero,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(28, 24, 28, 24),
+                padding: const EdgeInsets.fromLTRB(24, 10, 0, 10),
                 child: Row(
                   children: [
                     Icon(
                       Icons.local_library_outlined,
                       color: colorScheme.onSurfaceVariant,
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 20),
                     Text(
                       AppStrings.appTitle,
-                      style: Theme.of(context).textTheme.headlineMedium,
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight(600)),
                     ),
                   ],
                 ),
@@ -51,6 +52,7 @@ class CatalogDrawer extends ConsumerWidget {
                   leading: Icon(switch (option) {
                     CatalogFilter.all => Icons.library_books_outlined,
                     CatalogFilter.reading => Icons.auto_stories_outlined,
+                    CatalogFilter.finished => Icons.check_circle_outline,
                     CatalogFilter.downloaded => Icons.cloud_download_outlined,
                     CatalogFilter.updates => Icons.update,
                   }),

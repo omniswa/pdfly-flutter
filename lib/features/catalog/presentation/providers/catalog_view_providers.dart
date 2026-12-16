@@ -10,6 +10,7 @@ import 'catalog_controller.dart';
 enum CatalogFilter {
   all(AppStrings.filterAll),
   reading(AppStrings.filterReading),
+  finished(AppStrings.filterFinished),
   downloaded(AppStrings.filterDownloaded),
   updates(AppStrings.filterUpdates);
 
@@ -20,6 +21,7 @@ enum CatalogFilter {
   bool accepts(LibraryBook item) => switch (this) {
     all => true,
     reading => (item.progress ?? 0) > 0 && item.progress! < 1,
+    finished => (item.progress ?? 0) >= 1,
     downloaded => item.download != null,
     updates => item.status == DownloadStatus.updateAvailable,
   };
