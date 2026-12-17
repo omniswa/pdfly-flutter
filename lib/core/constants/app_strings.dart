@@ -95,6 +95,12 @@ abstract final class AppStrings {
   static const String removeAllTitle = 'Remove downloads?';
   static const String removeAllBody =
       'Downloaded books will be removed, but your reading progress will be preserved.';
+  static const String moreOptions = 'See more options';
+  static const String moreOptionsTitle = 'More options';
+  static const String settings = 'Settings';
+  static const String helpFeedback = 'Help & feedback';
+  static const String about = 'About';
+  static const String comingSoon = 'Coming soon';
 
   static String storageSummary(int count, String size) => count == 0
       ? 'No downloaded books'

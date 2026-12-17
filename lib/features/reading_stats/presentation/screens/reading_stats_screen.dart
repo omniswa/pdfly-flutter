@@ -56,6 +56,126 @@ class ReadingStatsScreen extends ConsumerWidget {
   }
 }
 
+class _FinishedBookCard extends StatelessWidget {
+  const _FinishedBookCard({
+    super.key,
+    required this.book,
+    required this.onRemove,
+  });
+
+  final CompletedBook book;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final text = theme.textTheme;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Container(
+              width: 64,
+              height: 84,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                color: colors.primaryContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Positioned(
+                    left: 8,
+                    top: 0,
+                    bottom: 0,
+                    child: VerticalDivider(
+                      width: 2,
+                      thickness: 2,
+                      color: colors.onPrimaryContainer.withValues(alpha: 0.16),
+                    ),
+                  ),
+                  Icon(
+                    Icons.menu_book_rounded,
+                    size: 34,
+                    color: colors.onPrimaryContainer,
+                  ),
+                  Positioned(
+                    right: 7,
+                    top: 7,
+                    child: Container(
+                      width: 7,
+                      height: 7,
+                      decoration: BoxDecoration(
+                        color: colors.tertiary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.check_circle_rounded,
+                        size: 16,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        StatsStrings.completed,
+                        style: text.labelMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    book.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    formatDate(book.completedAt),
+                    style: text.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 4),
+            IconButton(
+              tooltip: StatsStrings.removeFromHistory,
+              onPressed: onRemove,
+              icon: Icon(Icons.close_rounded, color: colors.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _StatsBody extends ConsumerWidget {
   const _StatsBody(this.snapshot);
 
@@ -113,34 +233,52 @@ class _StatsBody extends ConsumerWidget {
               const SizedBox(height: 24),
               const Divider(),
               const SizedBox(height: 24),
-              Text(StatsStrings.history, style: text.titleMedium),
-              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(StatsStrings.history, style: text.titleMedium),
+                  ),
+                  if (snapshot.books.isNotEmpty)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.secondaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        '${snapshot.books.length}',
+                        style: text.labelMedium?.copyWith(
+                          color: Theme.of(context)
+                              .colorScheme
+                              .onSecondaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
               if (snapshot.books.isEmpty)
                 Text(StatsStrings.noHistory, style: text.bodyMedium),
             ],
           ),
         ),
-        SliverList.builder(
-          itemCount: snapshot.books.length,
-          itemBuilder: (context, index) {
-            final book = snapshot.books[index];
-            return ListTile(
-              key: ValueKey(book.id),
-              contentPadding: const EdgeInsets.only(left: 20, right: 8),
-              leading: const Icon(Icons.task_alt),
-              title: Text(
-                book.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: Text(formatDate(book.completedAt)),
-              trailing: IconButton(
-                tooltip: StatsStrings.removeFromHistory,
-                icon: const Icon(Icons.close),
-                onPressed: () => _removeBook(context, ref, book),
-              ),
-            );
-          },
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 20),
+          sliver: SliverList.builder(
+            itemCount: snapshot.books.length,
+            itemBuilder: (context, index) {
+              final book = snapshot.books[index];
+              return _FinishedBookCard(
+                key: ValueKey(book.id),
+                book: book,
+                onRemove: () => _removeBook(context, ref, book),
+              );
+            },
+          ),
         ),
         SliverToBoxAdapter(
           child: SizedBox(height: 24 + MediaQuery.paddingOf(context).bottom),

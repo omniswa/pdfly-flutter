@@ -101,11 +101,57 @@ class CatalogDrawer extends ConsumerWidget {
                 title: const Text(AppStrings.removeAllDownloads),
                 onTap: () => _removeAll(context, ref),
               ),
+              ListTile(
+                leading: const Icon(Icons.more_horiz),
+                title: const Text(AppStrings.moreOptions),
+                onTap: () => _showMoreOptions(context),
+              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _showMoreOptions(BuildContext context) async {
+    final option = await showModalBottomSheet<_MoreOption>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheet) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  AppStrings.moreOptionsTitle,
+                  style: Theme.of(sheet).textTheme.titleLarge,
+                ),
+              ),
+              SizedBox(height: 16),
+              for (final option in _MoreOption.values)
+                ListTile(
+                  leading: Icon(option.icon),
+                  title: Text(option.label),
+                  onTap: () => Navigator.pop(sheet, option),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (option == null || !context.mounted) return;
+
+    Navigator.of(context)
+      ..pop()
+      ..push(
+        MaterialPageRoute<void>(
+          builder: (_) => _MoreOptionPlaceholderScreen(title: option.label),
+        ),
+      );
   }
 
   Future<void> _removeAll(BuildContext context, WidgetRef ref) async {
@@ -161,4 +207,27 @@ class CatalogDrawer extends ConsumerWidget {
     }
     if (context.mounted) Navigator.pop(context);
   }
+}
+
+enum _MoreOption {
+  settings(AppStrings.settings, Icons.settings_outlined),
+  help(AppStrings.helpFeedback, Icons.help_outline),
+  about(AppStrings.about, Icons.info_outline);
+
+  const _MoreOption(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
+class _MoreOptionPlaceholderScreen extends StatelessWidget {
+  const _MoreOptionPlaceholderScreen({required this.title});
+
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: const Center(child: Text(AppStrings.comingSoon)),
+  );
 }
