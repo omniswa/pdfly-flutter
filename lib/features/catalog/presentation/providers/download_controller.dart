@@ -3,25 +3,27 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../core/di/providers.dart';
 import '../../../../core/network/cancel_token.dart';
+import '../../../../core/network/download_progress.dart';
 import '../../domain/entities/book.dart';
 import '../../domain/entities/library_book.dart';
 import 'catalog_controller.dart';
 
 @immutable
 class ActiveDownload {
-  const ActiveDownload(this.bookId, [this.fraction]);
+  const ActiveDownload(this.bookId, [this.progress]);
 
   final int bookId;
-  final double? fraction;
+  final DownloadProgress? progress;
+  double? get fraction => progress?.fraction;
 
   @override
   bool operator ==(Object other) =>
       other is ActiveDownload &&
       other.bookId == bookId &&
-      other.fraction == fraction;
+      other.progress == progress;
 
   @override
-  int get hashCode => Object.hash(bookId, fraction);
+  int get hashCode => Object.hash(bookId, progress);
 }
 
 final downloadControllerProvider =
@@ -60,13 +62,21 @@ class DownloadController extends Notifier<ActiveDownload?> {
           .download(
             book,
             cancelToken: token,
-            onProgress: (fraction) {
-              if (fraction == null) return;
-              final last = state?.fraction;
-              if (last == null ||
-                  fraction - last >= _progressStep ||
-                  fraction >= 1) {
-                state = ActiveDownload(book.id, fraction);
+            onProgress: (progress) {
+              final last = state?.progress;
+              final fraction = progress.fraction;
+              final shouldUpdate =
+                  last == null ||
+                  progress.receivedBytes < last.receivedBytes ||
+                  (fraction != null &&
+                      (last.fraction == null ||
+                          fraction - last.fraction! >= _progressStep ||
+                          fraction >= 1)) ||
+                  (fraction == null &&
+                      progress.receivedBytes - last.receivedBytes >=
+                          256 * 1024);
+              if (shouldUpdate) {
+                state = ActiveDownload(book.id, progress);
               }
             },
           );

@@ -84,8 +84,11 @@ abstract final class AppStrings {
   static const String cancelling = 'Cancelling…';
   static const String remove = 'Remove';
   static const String preparingDownload = 'Please wait…';
+  static const String downloadingUnknownSize = 'Downloading…';
   static String downloading(double fraction) =>
       'Downloading… ${percent(fraction)}';
+  static String downloadSize(String received, String? total) =>
+      total == null ? '$received downloaded' : '$received of $total';
 
   static const String storageTitle = 'Storage Used';
   static const String removeAllDownloads = 'Remove downloads';

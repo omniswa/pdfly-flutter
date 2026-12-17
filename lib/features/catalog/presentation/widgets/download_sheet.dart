@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_strings.dart';
+import '../../../../core/utils/formatters.dart';
 import '../../domain/entities/book.dart';
 import '../providers/download_controller.dart';
 
@@ -24,11 +25,12 @@ class _DownloadSheetState extends ConsumerState<DownloadSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final fraction = ref.watch(
+    final progress = ref.watch(
       downloadControllerProvider.select(
-        (active) => active?.bookId == widget.book.id ? active?.fraction : null,
+        (active) => active?.bookId == widget.book.id ? active?.progress : null,
       ),
     );
+    final fraction = progress?.fraction;
     final text = Theme.of(context).textTheme;
 
     return PopScope(
@@ -50,16 +52,37 @@ class _DownloadSheetState extends ConsumerState<DownloadSheet> {
               const SizedBox(height: 20),
               LinearProgressIndicator(
                 value: fraction,
-                semanticsLabel: fraction == null
+                semanticsLabel: progress == null
                     ? AppStrings.preparingDownload
+                    : fraction == null
+                    ? AppStrings.downloadingUnknownSize
                     : AppStrings.percent(fraction),
               ),
               const SizedBox(height: 8),
-              Text(
-                fraction == null
-                    ? AppStrings.preparingDownload
-                    : AppStrings.downloading(fraction),
-                style: text.labelMedium,
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    progress == null
+                        ? AppStrings.preparingDownload
+                        : fraction == null
+                        ? AppStrings.downloadingUnknownSize
+                        : AppStrings.downloading(fraction),
+                    style: text.labelMedium,
+                  ),
+                  if (progress != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      AppStrings.downloadSize(
+                        formatBytes(progress.receivedBytes),
+                        progress.totalBytes == null
+                            ? null
+                            : formatBytes(progress.totalBytes!),
+                      ),
+                      style: text.bodySmall,
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 8),
               Align(

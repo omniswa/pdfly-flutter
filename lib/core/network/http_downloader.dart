@@ -6,8 +6,9 @@ import 'package:http/http.dart' as http;
 import '../constants/app_config.dart';
 import '../error/app_exception.dart';
 import 'cancel_token.dart';
+import 'download_progress.dart';
 
-typedef ProgressCallback = void Function(double? fraction);
+typedef ProgressCallback = void Function(DownloadProgress progress);
 
 class HttpDownloader {
   HttpDownloader(this._client);
@@ -93,14 +94,14 @@ class HttpDownloader {
       var received = offset;
       var unflushed = 0;
       void report() => onProgress?.call(
-        total == null || total == 0 ? null : (received / total).clamp(0.0, 1.0),
+        DownloadProgress(receivedBytes: received, totalBytes: total),
       );
 
       final output = partial.openWrite(
         mode: isPartial ? FileMode.append : FileMode.write,
       );
       sink = output;
-      if (offset > 0) report();
+      report();
       await for (final chunk in response.stream.timeout(
         AppConfig.downloadIdleTimeout,
       )) {

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import '../../../../core/constants/app_config.dart';
 import '../../../../core/error/app_exception.dart';
 import '../../../../core/network/cancel_token.dart';
+import '../../../../core/network/download_progress.dart';
 import '../../../../core/network/http_downloader.dart';
 import '../../../../core/storage/file_store.dart';
 import '../../domain/entities/book.dart';
@@ -25,7 +26,7 @@ class BookFileRepositoryImpl implements BookFileRepository {
   @override
   Future<DownloadRecord> download(
     Book book, {
-    void Function(double? fraction)? onProgress,
+    void Function(DownloadProgress progress)? onProgress,
     CancelToken? cancelToken,
   }) async {
     final previous = await _local.findDownload(book.id);
